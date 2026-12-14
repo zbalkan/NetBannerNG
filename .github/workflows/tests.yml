@@ -5,41 +5,10 @@ permissions:
 
 on:
   pull_request:
-    paths:
-      - '**/*.cs'
-      - '**/*.csproj'
-      - '**/*.sln'
-      - '**/*.slnx'
-      - '**/*.props'
-      - '**/*.targets'
-      - '**/*.config'
-      - '**/packages.config'
-      - '**/global.json'
-      - '**/Directory.Build.props'
-      - '**/Directory.Build.targets'
-      - '**/Directory.Packages.props'
-      - '**/nuget.config'
-      - '.github/workflows/tests.yml'
-
   push:
     branches:
       - master
-    paths:
-      - '**/*.cs'
-      - '**/*.csproj'
-      - '**/*.sln'
-      - '**/*.slnx'
-      - '**/*.props'
-      - '**/*.targets'
-      - '**/*.config'
-      - '**/packages.config'
-      - '**/global.json'
-      - '**/Directory.Build.props'
-      - '**/Directory.Build.targets'
-      - '**/Directory.Packages.props'
-      - '**/nuget.config'
-      - '.github/workflows/tests.yml'
-
+      - 'fix/classification-and-runtime-correctness'
   workflow_dispatch:
   
 jobs:

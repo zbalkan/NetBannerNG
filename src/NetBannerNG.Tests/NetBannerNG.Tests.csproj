@@ -31,4 +31,9 @@
       <Reference Include="WindowsBase" />
     </ItemGroup>
 
+    <ItemGroup>
+        <None Include="..\..\GPO\NetBannerNG.admx" Link="GPO\NetBannerNG.admx" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\..\GPO\**\NetBannerNG.adml" Link="GPO\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
 </Project>
