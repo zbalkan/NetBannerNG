@@ -72,6 +72,46 @@ namespace NetBannerNG.Tests
         }
 
         [TestMethod]
+        public void Reconcile_RetriesOnlyUnhealthyGroups()
+        {
+            var catalog = new MonitorSurfaceCatalog(new FakeMonitorIdentity(), (monitor, _) => new FakeSurfaceSet(monitor.Name, monitor));
+            var monitors = new[] { CreateMonitor("DISPLAY1", 0), CreateMonitor("DISPLAY2", 1920) };
+            _ = catalog.Reconcile(monitors, clean: false);
+            Assert.IsTrue(catalog.TryGet("DISPLAY1", out var failing));
+            ((FakeSurfaceSet)failing!).NeedsRecovery = true;
+            Assert.IsTrue(catalog.TryGet("DISPLAY2", out var healthy));
+            var result = catalog.Reconcile(monitors, clean: false);
+            Assert.HasCount(1, result);
+            Assert.AreEqual("DISPLAY1", result[0].GroupId);
+            Assert.AreEqual(1, ((FakeSurfaceSet)failing).CloseCount);
+            Assert.AreEqual(0, ((FakeSurfaceSet)healthy!).CloseCount);
+        }
+
+        [TestMethod]
+        public void Reconcile_RetriesFailedPolicyReplacement()
+        {
+            var fail = false;
+            var catalog = new MonitorSurfaceCatalog(new FakeMonitorIdentity(), (monitor, _) =>
+            {
+                if (fail)
+                {
+                    throw new InvalidOperationException("Simulated creation failure.");
+                }
+
+                return new FakeSurfaceSet(monitor.Name, monitor);
+            });
+            var monitors = new[] { CreateMonitor("DISPLAY1", 0) };
+            _ = catalog.Reconcile(monitors, clean: false);
+            fail = true;
+            Assert.HasCount(0, catalog.Reconcile(monitors, clean: false, recreateExisting: true));
+            Assert.IsTrue(catalog.HasPendingRecovery);
+            Assert.AreEqual(1, catalog.Count);
+            fail = false;
+            Assert.HasCount(1, catalog.Reconcile(monitors, clean: false));
+            Assert.IsFalse(catalog.HasPendingRecovery);
+        }
+
+        [TestMethod]
         public void Snapshot_WithClear_ReturnsCurrentAndClearsCatalog()
         {
             var catalog = new MonitorSurfaceCatalog(new FakeMonitorIdentity(), (monitor, _) => new FakeSurfaceSet(monitor.Name, monitor));
@@ -98,6 +138,9 @@ namespace NetBannerNG.Tests
             public string GroupId { get; }
             public Monitor Monitor { get; }
             public int CloseCount { get; private set; }
+            public bool NeedsRecovery { get; set; }
+            public bool RecoveryDue => NeedsRecovery;
+            public void RecordRenderFailure(string stage, Exception error) => NeedsRecovery = true;
 
             public void ApplyPostDockVisualState()
             { }

@@ -14,7 +14,7 @@ namespace NetBannerNG.Services
         private readonly int _disableThreshold;
         private readonly TimeSpan _disableDuration;
         private int _consecutiveFailures;
-        private DateTime _disabledUntilUtc = DateTime.MinValue;
+        private TimeSpan _disabledUntil = TimeSpan.MinValue;
 
         public GroupHealthPolicy(int disableThreshold, TimeSpan disableDuration)
         {
@@ -26,14 +26,14 @@ namespace NetBannerNG.Services
         public GroupHealthState State { get; private set; }
         public int ConsecutiveFailures => _consecutiveFailures;
 
-        public bool CanAttempt(DateTime utcNow)
+        public bool CanAttempt(TimeSpan now)
         {
             if (State != GroupHealthState.Disabled)
             {
                 return true;
             }
 
-            if (utcNow < _disabledUntilUtc)
+            if (now < _disabledUntil)
             {
                 return false;
             }
@@ -49,13 +49,13 @@ namespace NetBannerNG.Services
             State = GroupHealthState.Healthy;
         }
 
-        public void RecordFailure(DateTime utcNow)
+        public void RecordFailure(TimeSpan now)
         {
             _consecutiveFailures++;
             State = _consecutiveFailures >= _disableThreshold ? GroupHealthState.Disabled : GroupHealthState.Degraded;
             if (State == GroupHealthState.Disabled)
             {
-                _disabledUntilUtc = utcNow.Add(_disableDuration);
+                _disabledUntil = now.Add(_disableDuration);
             }
         }
     }

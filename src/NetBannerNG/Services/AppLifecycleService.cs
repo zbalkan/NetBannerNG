@@ -198,6 +198,7 @@ namespace NetBannerNG.Services
 
         private void SetSuppressionEventLogSink(Func<string, Task>? sink)
         {
+            UiDiagnostics.EventLogSinkAsync = sink;
             if (_fullscreenSuppressionService is FullscreenSuppressionService concrete)
             {
                 concrete.EventLogSinkAsync = sink;

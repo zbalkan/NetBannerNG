@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using NetBannerNG.Services;
 using Monitor = NetBannerNG.Common.Monitor;
@@ -14,6 +13,8 @@ namespace NetBannerNG
         bool TryGet(string groupId, out IMonitorSurfaceSet? group);
 
         int Count { get; }
+
+        bool HasPendingRecovery { get; }
 
         List<IMonitorSurfaceSet> Snapshot(bool clear = false);
     }
@@ -33,6 +34,7 @@ namespace NetBannerNG
         private readonly SurfaceSetFactory _surfaceSetFactory;
         private readonly Dictionary<string, IMonitorSurfaceSet> _surfaces = new(StringComparer.Ordinal);
         private readonly object _sync = new();
+        private readonly HashSet<string> _pendingRecreates = new(StringComparer.Ordinal);
 
         internal MonitorSurfaceCatalog(IMonitorIdentity monitorIdentity)
             : this(monitorIdentity, (monitor, clean) => new MonitorSurfaceSet(monitor, clean, monitorIdentity))
@@ -56,6 +58,7 @@ namespace NetBannerNG
             List<IMonitorSurfaceSet> groupsToRemove;
             lock (_sync)
             {
+                _pendingRecreates.RemoveWhere(id => !nextIds.Contains(id));
                 groupsToRemove = _surfaces.Where(entry => !nextIds.Contains(entry.Key)).Select(entry => entry.Value).ToList();
             }
 
@@ -85,10 +88,12 @@ namespace NetBannerNG
                 var groupId = _monitorIdentity.BuildGroupId(monitor);
                 IMonitorSurfaceSet? existingGroup;
                 var shouldSyncExistingGroup = false;
+                var pendingRecreate = false;
                 lock (_sync)
                 {
                     _ = _surfaces.TryGetValue(groupId, out existingGroup);
                     shouldSyncExistingGroup = existingGroup != null && existingGroup.MatchesMonitor(monitor);
+                    pendingRecreate = _pendingRecreates.Contains(groupId);
                 }
 
                 if (shouldSyncExistingGroup && existingGroup != null)
@@ -96,7 +101,7 @@ namespace NetBannerNG
 #pragma warning disable CA1031 // Do not catch general exception types
                     try
                     {
-                        if (!recreateExisting && !existingGroup.HasMonitorLayoutChanged(monitor))
+                        if (!recreateExisting && !pendingRecreate && !existingGroup.RecoveryDue && !existingGroup.HasMonitorLayoutChanged(monitor))
                         {
                             continue;
                         }
@@ -128,6 +133,7 @@ namespace NetBannerNG
                         }
 
                         _surfaces[groupId] = createdGroup;
+                        _ = _pendingRecreates.Remove(groupId);
                     }
 
                     if (replacedGroup != null)
@@ -146,6 +152,11 @@ namespace NetBannerNG
                 }
                 catch (Exception ex)
                 {
+                    lock (_sync)
+                    {
+                        _ = _pendingRecreates.Add(groupId);
+                    }
+
                     LogMonitorGroupFailure(EventIds.GroupAddFailure, "Add", groupId, ex);
                 }
 #pragma warning restore CA1031 // Do not catch general exception types
@@ -159,6 +170,15 @@ namespace NetBannerNG
             lock (_sync)
             {
                 return _surfaces.TryGetValue(groupId, out group);
+            }
+        }
+
+        public bool HasPendingRecovery {
+            get {
+                lock (_sync)
+                {
+                    return _pendingRecreates.Count > 0;
+                }
             }
         }
 
@@ -179,6 +199,7 @@ namespace NetBannerNG
                 if (clear)
                 {
                     _surfaces.Clear();
+                    _pendingRecreates.Clear();
                 }
 
                 return groups;
@@ -186,6 +207,6 @@ namespace NetBannerNG
         }
 
         private static void LogMonitorGroupFailure(int eventId, string stage, string groupId, Exception ex) =>
-            Debug.WriteLine($"[EVT:{eventId}][MonitorGroup][{stage}][{groupId}] failed: {ex}");
+            UiDiagnostics.Report($"[EVT:{eventId}][MonitorGroup][{stage}][{groupId}] failed: {ex}");
     }
 }

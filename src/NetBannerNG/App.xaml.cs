@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Threading;
 using NetBannerNG.Common.Extensions;
 using NetBannerNG.Common.NamedPipes;
 using NetBannerNG.Services;
@@ -56,8 +57,17 @@ namespace NetBannerNG
 #pragma warning restore CA1031 // Do not catch general exception types
         }
 
+        private static void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+        {
+            UiDiagnostics.Report($"[DispatcherUnhandledException] {e.Exception}");
+            // Do not continue executing an unknown, potentially inconsistent UI state.
+            e.Handled = true;
+            ShutDownGracefully();
+        }
+
         protected override async void OnStartup(StartupEventArgs e)
         {
+            DispatcherUnhandledException += OnDispatcherUnhandledException;
 #pragma warning disable CA1031 // Do not catch general exception types
             try
             {
@@ -198,6 +208,7 @@ namespace NetBannerNG
             {
                 if (disposing)
                 {
+                    DispatcherUnhandledException -= OnDispatcherUnhandledException;
                     _lifecycleService?.Dispose();
                 }
 

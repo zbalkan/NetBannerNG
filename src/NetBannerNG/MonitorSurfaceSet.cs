@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using NetBannerNG.Borders;
+using NetBannerNG.Common;
 using NetBannerNG.Common.AppBar;
 using NetBannerNG.Services;
 using NetBannerNG.Utils;
@@ -21,6 +22,7 @@ namespace NetBannerNG
         private readonly List<BorderBase> _windows;
         private readonly GroupHealthPolicy _healthPolicy = new(disableThreshold: 3, disableDuration: TimeSpan.FromSeconds(30));
         private bool _isSuppressed;
+        private TimeSpan? _recoverAfter;
 
         internal MonitorSurfaceSet(Monitor monitor, bool cleanStart, IMonitorIdentity monitorIdentity)
         {
@@ -33,6 +35,10 @@ namespace NetBannerNG
 
         public Monitor Monitor { get; private set; }
         public string GroupId => _monitorIdentity;
+        public bool NeedsRecovery => _recoverAfter.HasValue || (!_isSuppressed && _windows.Any(window => !window.IsVisible));
+        public bool RecoveryDue => NeedsRecovery && (!_recoverAfter.HasValue || MonotonicClock.Elapsed >= _recoverAfter.Value);
+
+        public void RecordRenderFailure(string stage, Exception error) => MarkFailure(stage, "Surface", error);
 
         public IEnumerable<BorderBase> CreateLaunchEntries() => _windows;
 
@@ -133,7 +139,7 @@ namespace NetBannerNG
         public bool TryShowWindow(BorderBase window, out Exception? error)
         {
             error = null;
-            if (!_healthPolicy.CanAttempt(DateTime.UtcNow))
+            if (!_healthPolicy.CanAttempt(MonotonicClock.Elapsed))
             {
                 return false;
             }
@@ -149,8 +155,10 @@ namespace NetBannerNG
 
         private void MarkFailure(string stage, string windowType, Exception ex)
         {
-            _healthPolicy.RecordFailure(DateTime.UtcNow);
-            Debug.WriteLine($"[MonitorGroup][{stage}][{GroupId}][Health={_healthPolicy.State}][Failures={_healthPolicy.ConsecutiveFailures}] Window={windowType} Error={ex}");
+            var now = MonotonicClock.Elapsed;
+            _healthPolicy.RecordFailure(now);
+            _recoverAfter ??= now + TimeSpan.FromSeconds(30);
+            UiDiagnostics.Report($"[MonitorGroup][{stage}][{GroupId}][Health={_healthPolicy.State}][Failures={_healthPolicy.ConsecutiveFailures}] Window={windowType} Error={ex}");
         }
 
         private IEnumerable<BorderBase> CreateWindows()

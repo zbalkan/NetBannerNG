@@ -94,6 +94,11 @@ namespace NetBannerNG.Services
             var groupsToShow = _surfaceCatalog.Reconcile(_previousMonitors, _cleanStart);
             Debug.WriteLine($"[EVT:4201][OverlayOrchestrator][Reconcile][Initiate] MonitorCount={_previousMonitors.Count} GroupsToShow={groupsToShow.Count} CleanStart={_cleanStart}");
             ShowGroups(groupsToShow);
+            if (_surfaceCatalog.HasPendingRecovery || _surfaceCatalog.Snapshot().Any(group => group.NeedsRecovery))
+            {
+                throw new InvalidOperationException("Initial monitor surfaces are not healthy.");
+            }
+
             _isInitiated = true;
             _cleanStart = true;
             _settingsTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(5) };
@@ -101,46 +106,63 @@ namespace NetBannerNG.Services
             _settingsTimer.Start();
         }
 
-        private void OnSettingsTick(object? sender, EventArgs e) => Refresh();
+        private void OnSettingsTick(object? sender, EventArgs e) => RefreshCore(forceTopology: false);
 
-        public void Refresh()
+        public void Refresh() => RefreshCore(forceTopology: true);
+
+        private void RefreshCore(bool forceTopology)
         {
             if (_shutdownInProgress)
             {
-                Debug.WriteLine("[EVT:4207][OverlayOrchestrator][Refresh][Skipped] Reason=ShutdownInProgress");
                 return;
             }
 
-            // One batch around the whole reconcile so the unregister-then-register sequence
-            // of any monitor whose layout changed does NOT broadcast ABN_POSCHANGED to bars
-            // on other monitors. Per-monitor MonitorSurfaceSets stay isolated: only the set
-            // whose layout actually changed gets torn down and rebuilt; everything else
-            // remains untouched on screen.
-            using (AppBarFunctions.Batch())
+#pragma warning disable CA1031 // A failed refresh must not stop scheduled recovery.
+            try
             {
                 var changes = Settings.Instance.Refresh();
                 var recreate = (changes & SettingsChange.Layout) != 0;
-                ResetPreviousMonitors();
-                var groupsToShow = _surfaceCatalog.Reconcile(_previousMonitors, clean: false, recreateExisting: recreate);
-                Debug.WriteLine($"[EVT:4202][OverlayOrchestrator][Reconcile][Refresh] MonitorCount={_previousMonitors.Count} GroupsToShow={groupsToShow.Count} CatalogCount={_surfaceCatalog.Count}");
-                ShowGroups(groupsToShow);
+                var groups = _surfaceCatalog.Snapshot();
+                var recoveryDue = _surfaceCatalog.HasPendingRecovery || groups.Any(group => group.RecoveryDue);
+                if (forceTopology || recreate || recoveryDue)
+                {
+                    using (AppBarFunctions.Batch())
+                    {
+                        ResetPreviousMonitors();
+                        var groupsToShow = _surfaceCatalog.Reconcile(_previousMonitors, clean: false, recreateExisting: recreate);
+                        ShowGroups(groupsToShow);
+                        if (groupsToShow.Count > 0 && _lastSuppression is not null)
+                        {
+                            ApplyFullscreenSuppressionStates(_lastSuppression);
+                        }
+                    }
+                }
+
                 if (!recreate && (changes & SettingsChange.Presentation) != 0)
                 {
                     foreach (var group in _surfaceCatalog.Snapshot())
                     {
                         foreach (var window in group.CreateLaunchEntries())
                         {
-                            window.Render(false);
+                            try
+                            {
+                                window.Render(false);
+                            }
+                            catch (Exception ex)
+                            {
+                                group.RecordRenderFailure("PresentationRefresh", ex);
+                            }
                         }
                     }
                 }
 
-                if (groupsToShow.Count > 0 && _lastSuppression is not null)
-                {
-                    ApplyFullscreenSuppressionStates(_lastSuppression);
-                }
+                _isInitiated = _surfaceCatalog.Count > 0;
             }
-            _isInitiated = _surfaceCatalog.Count > 0;
+            catch (Exception ex)
+            {
+                UiDiagnostics.Report($"[OverlayOrchestrator][Refresh] {ex}");
+            }
+#pragma warning restore CA1031
         }
         private void ResetPreviousMonitors()
         {
@@ -174,18 +196,36 @@ namespace NetBannerNG.Services
 
                     foreach (var window in launchEntries.Where(w => w.IsVisible))
                     {
-                        _layoutPolicy.ApplyMonitorBounds(window, group.Monitor);
-                        window.Render(true);
-                        var shownAtMs = stopwatch.ElapsedMilliseconds;
-                        if (firstBannerShownAtMs < 0 && window is Borders.Banner)
+#pragma warning disable CA1031 // Isolate per-surface layout failures.
+                        try
                         {
-                            firstBannerShownAtMs = shownAtMs;
-                            Debug.WriteLine($"[RenderPerf] First Banner shown at +{firstBannerShownAtMs}ms");
+                            _layoutPolicy.ApplyMonitorBounds(window, group.Monitor);
+                            window.Render(true);
+                            var shownAtMs = stopwatch.ElapsedMilliseconds;
+                            if (firstBannerShownAtMs < 0 && window is Borders.Banner)
+                            {
+                                firstBannerShownAtMs = shownAtMs;
+                                Debug.WriteLine($"[RenderPerf] First Banner shown at +{firstBannerShownAtMs}ms");
+                            }
                         }
+                        catch (Exception ex)
+                        {
+                            group.RecordRenderFailure("Layout", ex);
+                        }
+#pragma warning restore CA1031
                     }
                 }
 
-                group.ApplyPostDockVisualState();
+#pragma warning disable CA1031 // Keep other monitor groups independent.
+                try
+                {
+                    group.ApplyPostDockVisualState();
+                }
+                catch (Exception ex)
+                {
+                    group.RecordRenderFailure("PostDock", ex);
+                }
+#pragma warning restore CA1031
             }
 
             _cleanStart = true;

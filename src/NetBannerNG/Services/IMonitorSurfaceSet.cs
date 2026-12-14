@@ -10,6 +10,12 @@ namespace NetBannerNG.Services
         Monitor Monitor { get; }
         string GroupId { get; }
 
+        bool NeedsRecovery { get; }
+
+        bool RecoveryDue { get; }
+
+        void RecordRenderFailure(string stage, Exception error);
+
         IEnumerable<BorderBase> CreateLaunchEntries();
 
         bool MatchesMonitor(Monitor monitor);

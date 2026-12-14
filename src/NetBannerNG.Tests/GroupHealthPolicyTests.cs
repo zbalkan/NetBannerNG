@@ -11,7 +11,7 @@ namespace NetBannerNG.Tests
         public void FailureThreshold_DisablesPolicy()
         {
             var policy = new GroupHealthPolicy(3, TimeSpan.FromSeconds(30));
-            var now = DateTime.UtcNow;
+            var now = TimeSpan.FromSeconds(10);
 
             policy.RecordFailure(now);
             policy.RecordFailure(now);
@@ -19,21 +19,21 @@ namespace NetBannerNG.Tests
 
             policy.RecordFailure(now);
             Assert.AreEqual(GroupHealthState.Disabled, policy.State);
-            Assert.IsFalse(policy.CanAttempt(now.AddSeconds(1)));
+            Assert.IsFalse(policy.CanAttempt(now + TimeSpan.FromSeconds(1)));
         }
 
         [TestMethod]
         public void Cooldown_EnablesRetryPath()
         {
             var policy = new GroupHealthPolicy(2, TimeSpan.FromSeconds(5));
-            var now = DateTime.UtcNow;
+            var now = TimeSpan.FromSeconds(10);
 
             policy.RecordFailure(now);
             policy.RecordFailure(now);
             Assert.AreEqual(GroupHealthState.Disabled, policy.State);
 
-            Assert.IsFalse(policy.CanAttempt(now.AddSeconds(1)));
-            Assert.IsTrue(policy.CanAttempt(now.AddSeconds(6)));
+            Assert.IsFalse(policy.CanAttempt(now + TimeSpan.FromSeconds(1)));
+            Assert.IsTrue(policy.CanAttempt(now + TimeSpan.FromSeconds(6)));
             Assert.AreEqual(GroupHealthState.Degraded, policy.State);
 
             policy.RecordSuccess();
@@ -45,15 +45,15 @@ namespace NetBannerNG.Tests
         public void RepeatedDisableCooldownCycles_RemainDeterministic()
         {
             var policy = new GroupHealthPolicy(2, TimeSpan.FromSeconds(2));
-            var now = DateTime.UtcNow;
+            var now = TimeSpan.FromSeconds(10);
 
             for (var i = 0; i < 5; i++)
             {
                 policy.RecordFailure(now);
                 policy.RecordFailure(now);
                 Assert.AreEqual(GroupHealthState.Disabled, policy.State, $"cycle {i} should disable");
-                Assert.IsFalse(policy.CanAttempt(now.AddSeconds(1)), $"cycle {i} should still be cooling down");
-                Assert.IsTrue(policy.CanAttempt(now.AddSeconds(3)), $"cycle {i} should allow retry after cooldown");
+                Assert.IsFalse(policy.CanAttempt(now + TimeSpan.FromSeconds(1)), $"cycle {i} should still be cooling down");
+                Assert.IsTrue(policy.CanAttempt(now + TimeSpan.FromSeconds(3)), $"cycle {i} should allow retry after cooldown");
                 Assert.AreEqual(GroupHealthState.Degraded, policy.State, $"cycle {i} should be degraded after cooldown");
             }
 
