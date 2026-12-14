@@ -22,11 +22,11 @@ namespace NetBannerNG.Tests
         [TestMethod]
         public void IsLaunchAwaitingReadiness_ReturnsTrueOnlyForUnreadyLaunchedChild()
         {
-            var launched = DateTime.UtcNow;
+            var launched = TimeSpan.FromSeconds(10);
 
             Assert.IsTrue(ServiceHost.IsLaunchAwaitingReadiness(launched, childReady: false));
             Assert.IsFalse(ServiceHost.IsLaunchAwaitingReadiness(launched, childReady: true));
-            Assert.IsFalse(ServiceHost.IsLaunchAwaitingReadiness(DateTime.MinValue, childReady: false));
+            Assert.IsFalse(ServiceHost.IsLaunchAwaitingReadiness(TimeSpan.MinValue, childReady: false));
         }
 
         [TestMethod]

@@ -29,14 +29,14 @@ namespace NetBannerNG.Watchdog
         private static readonly TimeSpan MinimumStableRuntime = TimeSpan.FromSeconds(30);
         private static readonly TimeSpan CircuitOpenDuration = TimeSpan.FromMinutes(5);
         private static readonly TimeSpan MaxPipeStartBackoff = TimeSpan.FromSeconds(30);
-        private static DateTime _nextPipeStartEligibleUtc = DateTime.MinValue;
+        private static TimeSpan _nextPipeStartEligibleAt = TimeSpan.MinValue;
         private static int _consecutivePipeStartFailures;
         private const int MaxConsecutiveLaunchFailures = 5;
         private static readonly Random BackoffJitter = new();
-        private static DateTime _lastWatchdogRestartAttemptUtc = DateTime.MinValue;
-        private static DateTime _nextRestartEligibleUtc = DateTime.MinValue;
-        private static DateTime _circuitOpenUntilUtc = DateTime.MinValue;
-        private static DateTime _launchStartedUtc = DateTime.MinValue;
+        private static TimeSpan _lastWatchdogRestartAttemptAt = TimeSpan.MinValue;
+        private static TimeSpan _nextRestartEligibleAt = TimeSpan.MinValue;
+        private static TimeSpan _circuitOpenUntil = TimeSpan.MinValue;
+        private static TimeSpan _launchStartedAt = TimeSpan.MinValue;
         private static volatile bool _childReady;
         private static int _consecutiveLaunchFailures;
         private static long _connectionChurnCount;
@@ -130,7 +130,7 @@ namespace NetBannerNG.Watchdog
             {
                 while (!ServiceStopCts.IsCancellationRequested)
                 {
-                    var loopStart = DateTime.UtcNow;
+                    var loopStart = MonotonicClock.Elapsed;
                     if (_pipeServer == null)
                     {
                         if (!await TryStartPipeServerAsync("InitialPipeCreated").ConfigureAwait(false))
@@ -178,14 +178,14 @@ namespace NetBannerNG.Watchdog
             }
         }
 
-        private static async Task<bool> DelayLoopAsync(DateTime loopStart)
+        private static async Task<bool> DelayLoopAsync(TimeSpan loopStart)
         {
-            var loopDuration = DateTime.UtcNow - loopStart;
+            var loopDuration = MonotonicClock.Elapsed - loopStart;
             if (loopDuration > TimeSpan.FromMilliseconds(500))
             {
                 Program.Log.LogWarning(EventLogCatalog.WatchdogLoopOverrun, loopDuration.TotalMilliseconds);
             }
-            var jitterMs = (int)(DateTime.UtcNow.Ticks % 35);
+            var jitterMs = (int)(MonotonicClock.Elapsed.Ticks % 35);
             try
             {
                 await Task.Delay(250 + jitterMs, ServiceStopCts.Token).ConfigureAwait(false);
@@ -199,8 +199,8 @@ namespace NetBannerNG.Watchdog
 
         private static async Task<bool> TryStartPipeServerAsync(string transitionReason)
         {
-            var now = DateTime.UtcNow;
-            if (now < _nextPipeStartEligibleUtc)
+            var now = MonotonicClock.Elapsed;
+            if (now < _nextPipeStartEligibleAt)
             {
                 return false;
             }
@@ -235,22 +235,22 @@ namespace NetBannerNG.Watchdog
                 await candidate.DisposeAsync().ConfigureAwait(false);
                 _consecutivePipeStartFailures++;
                 var delay = CalculatePipeStartBackoff(_consecutivePipeStartFailures);
-                _nextPipeStartEligibleUtc = now + delay;
+                _nextPipeStartEligibleAt = now + delay;
                 Program.Log.LogError(EventLogCatalog.PipeServerStartFailed, sessionId, delay.TotalSeconds, ex.GetMessageStack());
                 return false;
             }
 #pragma warning restore CA1031 // Do not catch general exception types
 
             _consecutivePipeStartFailures = 0;
-            _nextPipeStartEligibleUtc = DateTime.MinValue;
+            _nextPipeStartEligibleAt = TimeSpan.MinValue;
             _currentSessionId = sessionId;
             _pipeServer = candidate;
             Program.Log.LogInformation(EventLogCatalog.NamedPipeServerCreated);
             Program.Log.LogInformation(EventLogCatalog.NamedPipeServerInitialized);
-            TransitionState(WatchdogState.NoSession, WatchdogState.PipeReady, transitionReason);
+            TransitionState(WatchdogState.PipeReady, transitionReason);
             ProcessHelper.KillAllChildProcess();
             _childReady = false;
-            _launchStartedUtc = DateTime.MinValue;
+            _launchStartedAt = TimeSpan.MinValue;
             return true;
         }
 
@@ -275,8 +275,8 @@ namespace NetBannerNG.Watchdog
             Program.Log.LogInformation(EventLogCatalog.SessionChangedReinitializingPipe, _currentSessionId, latestSessionId);
             PrivilegeHelper.ResetSessionOwnerAdminCache();
             _consecutivePipeStartFailures = 0;
-            _nextPipeStartEligibleUtc = DateTime.MinValue;
-            TransitionState(_watchdogState, WatchdogState.NoSession, "SessionChanged");
+            _nextPipeStartEligibleAt = TimeSpan.MinValue;
+            TransitionState(WatchdogState.NoSession, "SessionChanged");
 
             if (_pipeServer != null)
             {
@@ -291,7 +291,7 @@ namespace NetBannerNG.Watchdog
         private static async Task RecyclePipeServerAsync(string reasonCode)
         {
             Program.Log.LogWarning(EventLogCatalog.PipeServerRecycled, _currentSessionId, reasonCode);
-            TransitionState(_watchdogState, WatchdogState.NoSession, reasonCode);
+            TransitionState(WatchdogState.NoSession, reasonCode);
             if (_pipeServer != null)
             {
                 await _pipeServer.DisposeAsync().ConfigureAwait(false);
@@ -313,31 +313,31 @@ namespace NetBannerNG.Watchdog
 
         private static void MonitorChildProcess()
         {
-            var now = DateTime.UtcNow;
+            var now = MonotonicClock.Elapsed;
             if (ProcessHelper.IsChildProcessRunning())
             {
                 if (_childReady)
                 {
-                    if (now - _launchStartedUtc < MinimumStableRuntime)
+                    if (_launchStartedAt != TimeSpan.MinValue && now - _launchStartedAt < MinimumStableRuntime)
                     {
                         if (_watchdogState != WatchdogState.Running)
                         {
-                            TransitionState(_watchdogState, WatchdogState.Running, "ChildReadyStabilizing");
+                            TransitionState(WatchdogState.Running, "ChildReadyStabilizing");
                         }
                         return;
                     }
 
                     _consecutiveLaunchFailures = 0;
-                    _nextRestartEligibleUtc = DateTime.MinValue;
-                    _launchStartedUtc = DateTime.MinValue;
+                    _nextRestartEligibleAt = TimeSpan.MinValue;
+                    _launchStartedAt = TimeSpan.MinValue;
                     if (_watchdogState != WatchdogState.Running)
                     {
-                        TransitionState(_watchdogState, WatchdogState.Running, "ChildReadyStable");
+                        TransitionState(WatchdogState.Running, "ChildReadyStable");
                     }
                     return;
                 }
 
-                if (_launchStartedUtc != DateTime.MinValue && now - _launchStartedUtc >= UiReadinessTimeout)
+                if (_launchStartedAt != TimeSpan.MinValue && now - _launchStartedAt >= UiReadinessTimeout)
                 {
                     ProcessHelper.KillAllChildProcess();
                     RegisterLaunchFailure(now, "ReadinessTimeout");
@@ -345,7 +345,7 @@ namespace NetBannerNG.Watchdog
                 return;
             }
 
-            if (_launchStartedUtc != DateTime.MinValue)
+            if (_launchStartedAt != TimeSpan.MinValue)
             {
                 RegisterLaunchFailure(now, _childReady ? "ExitedDuringStabilityWindow" : "ExitedBeforeReady");
                 return;
@@ -356,7 +356,7 @@ namespace NetBannerNG.Watchdog
             {
                 if (_watchdogState != WatchdogState.CircuitOpen)
                 {
-                    TransitionState(_watchdogState, WatchdogState.CircuitOpen, "FailureCircuitOpen");
+                    TransitionState(WatchdogState.CircuitOpen, "FailureCircuitOpen");
                 }
                 return;
             }
@@ -365,14 +365,14 @@ namespace NetBannerNG.Watchdog
             {
                 if (_watchdogState != WatchdogState.Backoff)
                 {
-                    TransitionState(_watchdogState, WatchdogState.Backoff, "BackoffWindowActive");
+                    TransitionState(WatchdogState.Backoff, "BackoffWindowActive");
                 }
                 return;
             }
 
-            TransitionState(_watchdogState, WatchdogState.Launching, "WatchdogLaunchAttempt");
+            TransitionState(WatchdogState.Launching, "WatchdogLaunchAttempt");
             Program.Log.LogWarning(EventLogCatalog.ChildRestartByWatchdog);
-            _launchStartedUtc = now;
+            _launchStartedAt = now;
             _childReady = false;
             if (!ProcessHelper.InitiateChildProcess())
             {
@@ -386,16 +386,16 @@ namespace NetBannerNG.Watchdog
             }
         }
 
-        private static bool IsCircuitOpen(DateTime now)
+        private static bool IsCircuitOpen(TimeSpan now)
         {
-            if (now < _circuitOpenUntilUtc)
+            if (now < _circuitOpenUntil)
             {
                 return true;
             }
 
-            if (_circuitOpenUntilUtc != DateTime.MinValue)
+            if (_circuitOpenUntil != TimeSpan.MinValue)
             {
-                _circuitOpenUntilUtc = DateTime.MinValue;
+                _circuitOpenUntil = TimeSpan.MinValue;
                 _consecutiveLaunchFailures = 0;
                 Program.Log.LogInformation(EventLogCatalog.WatchdogCircuitClosed);
             }
@@ -403,28 +403,28 @@ namespace NetBannerNG.Watchdog
             return false;
         }
 
-        private static bool ShouldAttemptRestart(DateTime now)
+        private static bool ShouldAttemptRestart(TimeSpan now)
         {
-            if (now < _nextRestartEligibleUtc)
+            if (now < _nextRestartEligibleAt)
             {
                 return false;
             }
 
-            if ((now - _lastWatchdogRestartAttemptUtc) < WatchdogRestartThrottle)
+            if (_lastWatchdogRestartAttemptAt != TimeSpan.MinValue && now - _lastWatchdogRestartAttemptAt < WatchdogRestartThrottle)
             {
                 return false;
             }
 
-            _lastWatchdogRestartAttemptUtc = now;
+            _lastWatchdogRestartAttemptAt = now;
             return true;
         }
 
-        private static void RegisterLaunchFailure(DateTime now, string reasonCode)
+        private static void RegisterLaunchFailure(TimeSpan now, string reasonCode)
         {
             Interlocked.Increment(ref _failedLaunchCount);
             _consecutiveLaunchFailures++;
             _childReady = false;
-            _launchStartedUtc = DateTime.MinValue;
+            _launchStartedAt = TimeSpan.MinValue;
 
             // A child that never completes the pipe handshake may be talking to a listener
             // that died silently after its last disconnect (H.Pipes ends its loop on some
@@ -436,22 +436,22 @@ namespace NetBannerNG.Watchdog
 
             if (ShouldOpenRecoveryCircuit(_consecutiveLaunchFailures))
             {
-                _circuitOpenUntilUtc = now + CircuitOpenDuration;
-                TransitionState(_watchdogState, WatchdogState.CircuitOpen, reasonCode);
+                _circuitOpenUntil = now + CircuitOpenDuration;
+                TransitionState(WatchdogState.CircuitOpen, reasonCode);
                 Program.Log.LogError(EventLogCatalog.WatchdogCircuitOpened, reasonCode, _consecutiveLaunchFailures, CircuitOpenDuration.TotalSeconds);
                 Program.Log.LogInformation(EventLogCatalog.WatchdogHealthCounters, _connectionChurnCount, _failedLaunchCount, _deniedClientCount, _deniedInboundCount);
                 return;
             }
 
             var delay = CalculateBackoffDelay(_consecutiveLaunchFailures);
-            _nextRestartEligibleUtc = now + delay;
-            TransitionState(WatchdogState.Launching, WatchdogState.Backoff, reasonCode);
+            _nextRestartEligibleAt = now + delay;
+            TransitionState(WatchdogState.Backoff, reasonCode);
             Program.Log.LogWarning(EventLogCatalog.WatchdogBackoffScheduled, reasonCode, _consecutiveLaunchFailures, delay.TotalSeconds, _failedLaunchCount);
             Program.Log.LogInformation(EventLogCatalog.WatchdogHealthCounters, _connectionChurnCount, _failedLaunchCount, _deniedClientCount, _deniedInboundCount);
         }
 
-        internal static bool IsLaunchAwaitingReadiness(DateTime launchStartedUtc, bool childReady) =>
-            launchStartedUtc != DateTime.MinValue && !childReady;
+        internal static bool IsLaunchAwaitingReadiness(TimeSpan launchStartedAt, bool childReady) =>
+            launchStartedAt != TimeSpan.MinValue && !childReady;
 
         internal static bool ShouldOpenRecoveryCircuit(int consecutiveLaunchFailures) =>
             consecutiveLaunchFailures >= MaxConsecutiveLaunchFailures;
@@ -466,8 +466,9 @@ namespace NetBannerNG.Watchdog
             return TimeSpan.FromSeconds(baseSeconds + jitterSeconds);
         }
 
-        private static void TransitionState(WatchdogState from, WatchdogState to, string reasonCode)
+        private static void TransitionState(WatchdogState to, string reasonCode)
         {
+            var from = _watchdogState;
             if (from == to)
             {
                 return;

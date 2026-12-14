@@ -261,10 +261,10 @@ namespace NetBannerNG
         private static SolidColorBrush ParseForegroundBrush(string value) => ParseBrushWithFallback(value, DefaultForegroundHex);
 
         private static string ResolveCatalogBackground(string profileName, string classificationText)
-            => ClassificationCatalogRegistry.Resolve(profileName).ResolveBackgroundFromBannerText(classificationText, ClassificationCatalogRegistry.NotConfiguredBackgroundHex);
+            => ClassificationCatalogRegistry.Resolve(profileName).ResolveBackgroundFromLabel(classificationText, ClassificationCatalogRegistry.NotConfiguredBackgroundHex);
 
         private static string ResolveCatalogForeground(string profileName, string classificationText)
-            => ClassificationCatalogRegistry.Resolve(profileName).ResolveForegroundFromBannerText(classificationText, ClassificationCatalogRegistry.NotConfiguredForegroundHex);
+            => ClassificationCatalogRegistry.Resolve(profileName).ResolveForegroundFromLabel(classificationText, ClassificationCatalogRegistry.NotConfiguredForegroundHex);
 
         private static bool TryParseBrush(string value, out SolidColorBrush brush)
         {

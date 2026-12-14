@@ -388,10 +388,10 @@ namespace NetBannerNG.Watchdog
 
             if (!Kernel32.TerminateProcess(processHandle, 1))
             {
+                var win32Error = Marshal.GetLastWin32Error();
                 var waitResult = Kernel32.WaitForSingleObject(processHandle, 0);
                 if (waitResult != Kernel32.WaitObject0)
                 {
-                    var win32Error = Marshal.GetLastWin32Error();
                     Program.Log.LogWarning(EventLogCatalog.ProcessFailedToKill, processId, $"TerminateProcess failed with Win32 error {win32Error}.");
                     return;
                 }

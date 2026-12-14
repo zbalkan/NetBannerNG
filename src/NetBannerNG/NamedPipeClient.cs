@@ -69,6 +69,7 @@ namespace NetBannerNG
                 .Handle<OperationCanceledException>()
                 .Or<InvalidOperationException>()
                 .Or<IOException>()
+                .Or<TimeoutRejectedException>()
                 .WaitAndRetryAsync(
                     retryCount: 5,
                     sleepDurationProvider: attempt => TimeSpan.FromMilliseconds(Math.Pow(2, attempt) * 100 + (ThreadRandom.Value?.Next(25, 150) ?? 100)),
@@ -79,6 +80,7 @@ namespace NetBannerNG
                 .Handle<OperationCanceledException>()
                 .Or<InvalidOperationException>()
                 .Or<IOException>()
+                .Or<TimeoutRejectedException>()
                 .CircuitBreakerAsync(
                     exceptionsAllowedBeforeBreaking: 3,
                     durationOfBreak: TimeSpan.FromSeconds(5),
@@ -160,6 +162,10 @@ namespace NetBannerNG
             {
                 DebugTrace($"OutboundSendSkipped reason=CircuitOpen message={ex.Message}");
             }
+            catch (TimeoutRejectedException ex)
+            {
+                DebugTrace($"OutboundSendFailed reason=Timeout message={ex.Message}");
+            }
         }
 
         internal async Task<bool> ReportReadyAsync()
@@ -171,7 +177,7 @@ namespace NetBannerNG
 
             try
             {
-                await _timeoutPolicy.ExecuteAsync(_ => _bootstrapReceived.Task, CancellationToken.None).ConfigureAwait(false);
+                await _timeoutPolicy.ExecuteAsync(token => AwaitCompletionAsync(_bootstrapReceived.Task, token), CancellationToken.None).ConfigureAwait(false);
                 await ExecuteWithResilience(async cancellationToken => {
                     var readyMessage = new PipeMessage
                     {
@@ -203,6 +209,16 @@ namespace NetBannerNG
             catch (TimeoutRejectedException)
             {
                 return false;
+            }
+        }
+
+        internal static async Task AwaitCompletionAsync(Task operation, CancellationToken cancellationToken)
+        {
+            var cancelled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using (cancellationToken.Register(() => cancelled.TrySetCanceled()))
+            {
+                var completed = await Task.WhenAny(operation, cancelled.Task).ConfigureAwait(false);
+                await completed.ConfigureAwait(false);
             }
         }
 

@@ -172,8 +172,9 @@ namespace NetBannerNG.Watchdog
                 bootstrapMessage.Checksum = PipeMessageChecksum.Compute(bootstrapMessage);
                 await _timeoutPolicy
                     .ExecuteAsync(
-                        _ => args.Connection.WriteAsync(bootstrapMessage),
-                        new Context($"{nameof(NamedPipeServer)}.{nameof(OnClientConnectedAsync)}.{nameof(args.Connection.WriteAsync)}"))
+                        (_, token) => args.Connection.WriteAsync(bootstrapMessage, token),
+                        new Context($"{nameof(NamedPipeServer)}.{nameof(OnClientConnectedAsync)}.{nameof(args.Connection.WriteAsync)}"),
+                        CancellationToken.None)
                     .ConfigureAwait(false);
                 Debug.WriteLine($"[PipeServer]  BootstrapSent action={bootstrapMessage.Action} checksum_len={bootstrapMessage.Checksum?.Length ?? 0} checksum={ByteArrayToString(bootstrapMessage.Checksum!)}");
             }

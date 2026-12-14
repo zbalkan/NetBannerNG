@@ -40,7 +40,7 @@ namespace NetBannerNG.Common.AppBar
 
         private static long _posChangedSkippedSettle;
 
-        private static long _suppressPosChangedUntilTicksUtc;
+        private static long _suppressPosChangedUntilTicks;
 
         private delegate void ResizeDelegate(Window appbarWindow, Rect rect);
 
@@ -95,8 +95,8 @@ namespace NetBannerNG.Common.AppBar
 
                 if (depth == 0)
                 {
-                    var settleUntil = DateTime.UtcNow.AddMilliseconds(800).Ticks;
-                    Interlocked.Exchange(ref _suppressPosChangedUntilTicksUtc, settleUntil);
+                    var settleUntil = (MonotonicClock.Elapsed + TimeSpan.FromMilliseconds(800)).Ticks;
+                    Interlocked.Exchange(ref _suppressPosChangedUntilTicks, settleUntil);
                 }
             }
         }
@@ -248,7 +248,7 @@ namespace NetBannerNG.Common.AppBar
             return wa;
         }
 
-        private static bool IsInPostBatchSettleWindow() => DateTime.UtcNow.Ticks < Interlocked.Read(ref _suppressPosChangedUntilTicksUtc);
+        private static bool IsInPostBatchSettleWindow() => MonotonicClock.Elapsed.Ticks < Interlocked.Read(ref _suppressPosChangedUntilTicks);
         private static void RestoreWindow(Window appbarWindow)
         {
             var info = appbarWindow.GetRegisterInfo();
@@ -414,9 +414,9 @@ namespace NetBannerNG.Common.AppBar
                 }
 
                 const long debounceWindowTicks = TimeSpan.TicksPerMillisecond * 120;
-                var nowTicks = DateTime.UtcNow.Ticks;
+                var nowTicks = MonotonicClock.Elapsed.Ticks;
                 var previousTicks = Interlocked.Read(ref LastPosChangedHandledAtTicks);
-                if (nowTicks - previousTicks < debounceWindowTicks)
+                if (previousTicks > 0 && nowTicks - previousTicks < debounceWindowTicks)
                 {
                     Interlocked.Increment(ref _posChangedSkippedDebounce);
                     return IntPtr.Zero;

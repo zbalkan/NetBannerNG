@@ -143,7 +143,7 @@ namespace NetBannerNG.Utils
 
         private static MonitorRect GetWindowBounds(IntPtr current)
         {
-            var nowTicks = DateTime.UtcNow.Ticks;
+            var nowTicks = MonotonicClock.Elapsed.Ticks;
             const int dwmaExtendedFrameBounds = 9;
             lock (WindowCacheSync)
             {
@@ -208,8 +208,9 @@ namespace NetBannerNG.Utils
                 // Leading edge reacts immediately; the trailing timer re-evaluates once the burst
                 // settles so the final rectangle of a resize/fullscreen transition is always seen.
                 RestartTrailingEvaluation();
-                var now = DateTime.UtcNow.Ticks;
-                if (now - Interlocked.Read(ref _lastReEvaluatedAtTicks) < LocationChangeDebounce.Ticks)
+                var now = MonotonicClock.Elapsed.Ticks;
+                var previous = Interlocked.Read(ref _lastReEvaluatedAtTicks);
+                if (previous > 0 && now - previous < LocationChangeDebounce.Ticks)
                 {
                     return;
                 }
@@ -249,7 +250,7 @@ namespace NetBannerNG.Utils
 
             var foreground = User32.GetForegroundWindow();
             lock (WindowCacheSync) { WindowRectCache.Remove(foreground); }
-            Interlocked.Exchange(ref _lastReEvaluatedAtTicks, DateTime.UtcNow.Ticks);
+            Interlocked.Exchange(ref _lastReEvaluatedAtTicks, MonotonicClock.Elapsed.Ticks);
             ApplyPerMonitorFullscreenSuppression();
         }
 

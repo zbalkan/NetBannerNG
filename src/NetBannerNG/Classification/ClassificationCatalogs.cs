@@ -7,7 +7,6 @@ namespace NetBannerNG.Classification
     {
         private readonly ClassificationCatalogEntry[] _entries;
         private readonly Dictionary<int, string> _valueLabels;
-        internal static readonly char[] separator = new[] { '|' };
 
         internal ClassificationCatalog(ClassificationCatalogEntry[] entries, Dictionary<int, string> valueLabels)
         {
@@ -33,64 +32,24 @@ namespace NetBannerNG.Classification
             return label;
         }
 
-        internal string ResolveBackgroundFromBannerText(string classificationText, string fallbackHex)
-        {
-            var tokens = ExtractCandidateTokens(classificationText);
-            ClassificationCatalogEntry? winner = null;
+        internal string ResolveBackgroundFromLabel(string label, string fallbackHex)
+            => FindEntry(label)?.BackgroundHex ?? fallbackHex;
 
+        internal string ResolveForegroundFromLabel(string label, string fallbackHex)
+            => FindEntry(label)?.ForegroundHex ?? fallbackHex;
+
+        private ClassificationCatalogEntry? FindEntry(string label)
+        {
+            var normalized = Normalize(label);
             foreach (var entry in _entries)
             {
-                foreach (var token in tokens)
+                if (entry.Matches(normalized))
                 {
-                    if (!entry.Matches(token))
-                    {
-                        continue;
-                    }
-
-                    if (winner == null || entry.Priority > winner.Priority)
-                    {
-                        winner = entry;
-                    }
+                    return entry;
                 }
             }
 
-            return winner?.BackgroundHex ?? fallbackHex;
-        }
-
-        internal string ResolveForegroundFromBannerText(string classificationText, string fallbackHex)
-        {
-            var tokens = ExtractCandidateTokens(classificationText);
-            ClassificationCatalogEntry? winner = null;
-
-            foreach (var entry in _entries)
-            {
-                foreach (var token in tokens)
-                {
-                    if (!entry.Matches(token))
-                    {
-                        continue;
-                    }
-
-                    if (winner == null || entry.Priority > winner.Priority)
-                    {
-                        winner = entry;
-                    }
-                }
-            }
-
-            return winner?.ForegroundHex ?? fallbackHex;
-        }
-
-        private static string[] ExtractCandidateTokens(string text)
-        {
-            var normalized = Normalize(text);
-            var pieces = normalized.Split(separator, StringSplitOptions.RemoveEmptyEntries);
-            for (var i = 0; i < pieces.Length; i++)
-            {
-                pieces[i] = pieces[i].Trim();
-            }
-
-            return pieces;
+            return null;
         }
 
         private static string Normalize(string value) => (value ?? string.Empty).Trim().ToUpperInvariant();

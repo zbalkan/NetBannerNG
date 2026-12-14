@@ -21,8 +21,8 @@ namespace NetBannerNG.Tests
         public void TextualPresets_UseNeutralColours(string profile, string label)
         {
             var catalog = ClassificationCatalogRegistry.Resolve(profile);
-            Assert.AreEqual("#FFFFFF", catalog.ResolveBackgroundFromBannerText(label, "unmatched"));
-            Assert.AreEqual("#000000", catalog.ResolveForegroundFromBannerText(label, "unmatched"));
+            Assert.AreEqual("#FFFFFF", catalog.ResolveBackgroundFromLabel(label, "unmatched"));
+            Assert.AreEqual("#000000", catalog.ResolveForegroundFromLabel(label, "unmatched"));
         }
 
         [TestMethod]
@@ -33,8 +33,16 @@ namespace NetBannerNG.Tests
         public void ExplicitColours_ArePreserved(string profile, string label, string background, string foreground)
         {
             var catalog = ClassificationCatalogRegistry.Resolve(profile);
-            Assert.AreEqual(background, catalog.ResolveBackgroundFromBannerText(label, "unmatched"));
-            Assert.AreEqual(foreground, catalog.ResolveForegroundFromBannerText(label, "unmatched"));
+            Assert.AreEqual(background, catalog.ResolveBackgroundFromLabel(label, "unmatched"));
+            Assert.AreEqual(foreground, catalog.ResolveForegroundFromLabel(label, "unmatched"));
+        }
+
+        [TestMethod]
+        public void CatalogResolution_AcceptsOnlyClassificationIdentity()
+        {
+            var catalog = ClassificationCatalogRegistry.Resolve("US");
+            Assert.AreEqual("#C8102E", catalog.ResolveBackgroundFromLabel("SECRET", "unmatched"));
+            Assert.AreEqual("unmatched", catalog.ResolveBackgroundFromLabel("SECRET | TOP SECRET", "unmatched"));
         }
 
         [TestMethod]
@@ -55,7 +63,7 @@ namespace NetBannerNG.Tests
                 Assert.IsTrue(separator > 0, value);
                 var catalog = ClassificationCatalogRegistry.Resolve(value.Substring(0, separator));
                 var label = value.Substring(separator + 3);
-                Assert.AreNotEqual("unmatched", catalog.ResolveBackgroundFromBannerText(label, "unmatched"), value);
+                Assert.AreNotEqual("unmatched", catalog.ResolveBackgroundFromLabel(label, "unmatched"), value);
             }
             foreach (var locale in Locales)
             {
