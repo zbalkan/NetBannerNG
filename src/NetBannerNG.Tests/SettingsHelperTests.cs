@@ -60,6 +60,20 @@ namespace NetBannerNG.Tests
         }
 
         [TestMethod]
+        public void GetChanges_DistinguishesPresentationAndLayout()
+        {
+            var baseline = new Settings.SettingsSnapshot { Classification = "SECRET", BannerSize = 28 };
+            var unchanged = new Settings.SettingsSnapshot { Classification = "SECRET", BannerSize = 28 };
+            var presentation = new Settings.SettingsSnapshot { Classification = "CONFIDENTIAL", BannerSize = 28 };
+            var size = new Settings.SettingsSnapshot { Classification = "SECRET", BannerSize = 32 };
+            var bottom = new Settings.SettingsSnapshot { Classification = "SECRET", BannerSize = 28, EnableBottomBanner = true };
+            Assert.AreEqual(SettingsChange.None, Settings.GetChanges(baseline, unchanged));
+            Assert.AreEqual(SettingsChange.Presentation, Settings.GetChanges(baseline, presentation));
+            Assert.AreEqual(SettingsChange.Layout, Settings.GetChanges(baseline, size));
+            Assert.AreEqual(SettingsChange.Layout, Settings.GetChanges(baseline, bottom));
+        }
+
+        [TestMethod]
         public void Clamp_EnforcesExpectedNumericRanges()
         {
             Assert.AreEqual(16, InvokePrivate<int>("Clamp", 5, 16, 60));

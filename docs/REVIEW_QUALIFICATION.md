@@ -7,7 +7,7 @@ No finding is closed solely because a patch exists. Record the Windows Release b
 | Track | Acceptance contract | State |
 | --- | --- | --- |
 | Q01 Classification | Every policy selection maps to a runtime entry and all localisations; unspecified colours neutral; explicit colours preserved; metadata cannot alter colour; legacy markings handled deliberately. | Corrections implemented; Windows result pending |
-| Q02 Presentation | Existing monitor surfaces consume one consistent policy snapshot; text updates without unnecessary appbar churn; topology changes remain isolated; dispatcher affinity preserved. | Pending |
+| Q02 Presentation | Existing monitor surfaces consume one consistent policy snapshot; text updates without unnecessary appbar churn; topology changes remain isolated; dispatcher affinity preserved. | Snapshot/change detection and polling implemented; interactive Windows qualification pending |
 | Q03 Reliability | Required surface health observable; bounded recovery and cancellation; elapsed deadlines monotonic; shutdown and diagnostics qualified. | Pending |
 | Q04 Architecture | Document trust and process supervision contracts; retain existing protections pending independent qualification; remove dead code only after reference checks. | Pending |
 | Q05 Build and docs | CI includes resources and installer changes; documentation reflects implemented behaviour; configuration and packaging qualified. | CI paths and documentation corrected; packaging pending |

@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Windows.Threading;
 using NetBannerNG.Common.AppBar;
 using NetBannerNG.Utils;
 using Monitor = NetBannerNG.Common.Monitor;
@@ -14,6 +16,8 @@ namespace NetBannerNG.Services
 #pragma warning disable CA1859 // Use concrete types when possible for improved performance
         private readonly IMonitorSurfaceCatalog _surfaceCatalog;
 #pragma warning restore CA1859 // Use concrete types when possible for improved performance
+        private DispatcherTimer? _settingsTimer;
+        private IReadOnlyDictionary<string, FullscreenSuppressionState>? _lastSuppression;
         private bool _cleanStart;
         private bool _isInitiated;
         private volatile bool _shutdownInProgress;
@@ -31,6 +35,7 @@ namespace NetBannerNG.Services
 
         public void ApplyFullscreenSuppressionStates(IReadOnlyDictionary<string, FullscreenSuppressionState> suppressionByGroup)
         {
+            _lastSuppression = suppressionByGroup;
             var suppressedCount = suppressionByGroup.Count(kv => kv.Value.IsSuppressed);
             var appTaggedCount = suppressionByGroup.Count(kv => kv.Value.IsSuppressed && !string.IsNullOrWhiteSpace(kv.Value.AppName));
             Debug.WriteLine($"[EVT:4204][OverlayOrchestrator][Suppression][Apply] Updates={suppressionByGroup.Count} Suppressed={suppressedCount} Tagged={appTaggedCount}");
@@ -44,6 +49,14 @@ namespace NetBannerNG.Services
         public void BeginShutdown()
         {
             _shutdownInProgress = true;
+            if (_settingsTimer is not null)
+            {
+                _settingsTimer.Stop();
+                _settingsTimer.Tick -= OnSettingsTick;
+                _settingsTimer = null;
+            }
+
+            _lastSuppression = null;
             Debug.WriteLine($"[EVT:4208][OverlayOrchestrator][Shutdown][Begin] CatalogCount={_surfaceCatalog.Count} Initiated={_isInitiated}");
         }
 
@@ -65,6 +78,7 @@ namespace NetBannerNG.Services
         {
             _shutdownInProgress = false;
             _cleanStart = clean;
+            _ = Settings.Instance.Refresh();
             System.Windows.Application.Current.MainWindow = new Launcher();
             System.Windows.Application.Current.MainWindow.Show();
         }
@@ -82,7 +96,12 @@ namespace NetBannerNG.Services
             ShowGroups(groupsToShow);
             _isInitiated = true;
             _cleanStart = true;
+            _settingsTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(5) };
+            _settingsTimer.Tick += OnSettingsTick;
+            _settingsTimer.Start();
         }
+
+        private void OnSettingsTick(object? sender, EventArgs e) => Refresh();
 
         public void Refresh()
         {
@@ -99,10 +118,27 @@ namespace NetBannerNG.Services
             // remains untouched on screen.
             using (AppBarFunctions.Batch())
             {
+                var changes = Settings.Instance.Refresh();
+                var recreate = (changes & SettingsChange.Layout) != 0;
                 ResetPreviousMonitors();
-                var groupsToShow = _surfaceCatalog.Reconcile(_previousMonitors, clean: false);
+                var groupsToShow = _surfaceCatalog.Reconcile(_previousMonitors, clean: false, recreateExisting: recreate);
                 Debug.WriteLine($"[EVT:4202][OverlayOrchestrator][Reconcile][Refresh] MonitorCount={_previousMonitors.Count} GroupsToShow={groupsToShow.Count} CatalogCount={_surfaceCatalog.Count}");
                 ShowGroups(groupsToShow);
+                if (!recreate && (changes & SettingsChange.Presentation) != 0)
+                {
+                    foreach (var group in _surfaceCatalog.Snapshot())
+                    {
+                        foreach (var window in group.CreateLaunchEntries())
+                        {
+                            window.Render(false);
+                        }
+                    }
+                }
+
+                if (groupsToShow.Count > 0 && _lastSuppression is not null)
+                {
+                    ApplyFullscreenSuppressionStates(_lastSuppression);
+                }
             }
             _isInitiated = _surfaceCatalog.Count > 0;
         }

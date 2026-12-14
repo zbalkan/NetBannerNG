@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Windows.Media;
 using Microsoft.Win32;
 using NetBannerNG.Classification;
@@ -7,7 +8,15 @@ using NetBannerNG.Utils;
 
 namespace NetBannerNG
 {
-    internal sealed class Settings
+    [Flags]
+    internal enum SettingsChange
+    {
+        None = 0,
+        Presentation = 1,
+        Layout = 2,
+    }
+
+    internal sealed class Settings : INotifyPropertyChanged
     {
         private const double BorderBannerRatio = 0.15;
         private const int DefaultBannerSize = SettingsDefaults.DefaultBannerSize;
@@ -36,6 +45,8 @@ namespace NetBannerNG
             Refresh();
         }
 
+        public event PropertyChangedEventHandler? PropertyChanged;
+
         public int BannerSize { get; private set; }
         public string CaveatsText { get; private set; } = string.Empty;
         public string? Classification { get; private set; }
@@ -50,10 +61,21 @@ namespace NetBannerNG
         internal int BorderSize => Math.Max(MinimumBorderSize, (int)(BannerSize * BorderBannerRatio));
         internal bool NeedsResize => _needsResize;
 
-        internal void Refresh()
+        internal SettingsChange Refresh()
         {
             var newSettings = LoadSettings();
-            _needsResize = _currentSettings == null || newSettings.DisableBorders != _currentSettings.DisableBorders || newSettings.BannerSize != _currentSettings.BannerSize;
+            var hostInformation = newSettings.ShowHostInformation ? GatherHostInfo() : string.Empty;
+            var changes = GetChanges(_currentSettings, newSettings);
+            if (!string.Equals(HostInformation, hostInformation, StringComparison.Ordinal))
+            {
+                changes |= SettingsChange.Presentation;
+            }
+
+            _needsResize = (changes & SettingsChange.Layout) != 0;
+            if (changes == SettingsChange.None)
+            {
+                return changes;
+            }
 
             Classification = newSettings.Classification ?? string.Empty;
             CustomBackgroundColor = ParseBackgroundBrush(newSettings.CustomBackgroundColor!);
@@ -64,9 +86,38 @@ namespace NetBannerNG
             EnableBottomBanner = newSettings.EnableBottomBanner;
             CaveatsText = newSettings.Caveats ?? string.Empty;
             ConditionMetadata = BuildConditionMetadata(newSettings.InfoCon, newSettings.FpCon);
-            HostInformation = ShowHostInformation ? GatherHostInfo() : string.Empty;
+            HostInformation = hostInformation;
 
             _currentSettings = newSettings;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
+            return changes;
+        }
+
+        internal static SettingsChange GetChanges(SettingsSnapshot? previous, SettingsSnapshot next)
+        {
+            if (previous is null)
+            {
+                return SettingsChange.Presentation | SettingsChange.Layout;
+            }
+
+            var changes = SettingsChange.None;
+            if (previous.BannerSize != next.BannerSize || previous.DisableBorders != next.DisableBorders ||
+                previous.EnableBottomBanner != next.EnableBottomBanner)
+            {
+                changes |= SettingsChange.Layout;
+            }
+
+            if (!string.Equals(previous.Classification, next.Classification, StringComparison.Ordinal) ||
+                !string.Equals(previous.Caveats, next.Caveats, StringComparison.Ordinal) ||
+                !string.Equals(previous.CustomBackgroundColor, next.CustomBackgroundColor, StringComparison.Ordinal) ||
+                !string.Equals(previous.CustomForeColor, next.CustomForeColor, StringComparison.Ordinal) ||
+                previous.InfoCon != next.InfoCon || previous.FpCon != next.FpCon ||
+                previous.ShowHostInformation != next.ShowHostInformation)
+            {
+                changes |= SettingsChange.Presentation;
+            }
+
+            return changes;
         }
 
         private static string BuildConditionMetadata(int infoCon, int fpCon)

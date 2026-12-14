@@ -9,7 +9,7 @@ namespace NetBannerNG
 {
     internal interface IMonitorSurfaceCatalog
     {
-        List<IMonitorSurfaceSet> Reconcile(IEnumerable<Monitor> monitors, bool clean);
+        List<IMonitorSurfaceSet> Reconcile(IEnumerable<Monitor> monitors, bool clean, bool recreateExisting = false);
 
         bool TryGet(string groupId, out IMonitorSurfaceSet? group);
 
@@ -45,7 +45,7 @@ namespace NetBannerNG
             _surfaceSetFactory = surfaceSetFactory;
         }
 
-        public List<IMonitorSurfaceSet> Reconcile(IEnumerable<Monitor> monitors, bool clean)
+        public List<IMonitorSurfaceSet> Reconcile(IEnumerable<Monitor> monitors, bool clean, bool recreateExisting = false)
         {
             var nextMonitors = monitors.ToList();
             var nextIds = nextMonitors
@@ -96,7 +96,7 @@ namespace NetBannerNG
 #pragma warning disable CA1031 // Do not catch general exception types
                     try
                     {
-                        if (!existingGroup.HasMonitorLayoutChanged(monitor))
+                        if (!recreateExisting && !existingGroup.HasMonitorLayoutChanged(monitor))
                         {
                             continue;
                         }

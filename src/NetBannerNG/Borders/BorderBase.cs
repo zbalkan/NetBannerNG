@@ -57,7 +57,6 @@ namespace NetBannerNG.Borders
 
         protected void RefreshSettings()
         {
-            Settings.Instance.Refresh();
             DataContext = Settings.Instance;
         }
 

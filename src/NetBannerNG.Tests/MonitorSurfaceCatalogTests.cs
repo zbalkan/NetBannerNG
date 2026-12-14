@@ -54,6 +54,24 @@ namespace NetBannerNG.Tests
         }
 
         [TestMethod]
+        public void Reconcile_RecreatesUnchangedLayout_WhenPolicyRequiresIt()
+        {
+            var instances = new List<FakeSurfaceSet>();
+            var catalog = new MonitorSurfaceCatalog(new FakeMonitorIdentity(), (monitor, _) =>
+            {
+                var group = new FakeSurfaceSet(monitor.Name, monitor);
+                instances.Add(group);
+                return group;
+            });
+            var monitors = new[] { CreateMonitor("DISPLAY1", 0) };
+            _ = catalog.Reconcile(monitors, clean: false);
+            Assert.HasCount(0, catalog.Reconcile(monitors, clean: false));
+            Assert.HasCount(1, catalog.Reconcile(monitors, clean: false, recreateExisting: true));
+            Assert.HasCount(2, instances);
+            Assert.AreEqual(1, instances[0].CloseCount);
+        }
+
+        [TestMethod]
         public void Snapshot_WithClear_ReturnsCurrentAndClearsCatalog()
         {
             var catalog = new MonitorSurfaceCatalog(new FakeMonitorIdentity(), (monitor, _) => new FakeSurfaceSet(monitor.Name, monitor));

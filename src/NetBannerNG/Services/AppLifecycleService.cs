@@ -86,7 +86,8 @@ namespace NetBannerNG.Services
 
         internal async Task InitializeRuntimeAsync()
         {
-            await _runtimeGate.WaitAsync().ConfigureAwait(false);
+            // Preserve the caller's dispatcher context before manipulating WPF surfaces.
+            await _runtimeGate.WaitAsync().ConfigureAwait(true);
             try
             {
                 if (_runtimeStarted)
@@ -164,7 +165,8 @@ namespace NetBannerNG.Services
 
         internal async Task ShutdownRuntimeAsync()
         {
-            await _runtimeGate.WaitAsync().ConfigureAwait(false);
+            // Preserve the caller's dispatcher context before manipulating WPF surfaces.
+            await _runtimeGate.WaitAsync().ConfigureAwait(true);
             try
             {
                 if (_runtimeStarted)
