@@ -86,3 +86,8 @@ Development changes that affect lifecycle must be validated with installer-drive
 ## Architecture reference
 
 For current runtime boundaries and monitor-overlay design, see `ARCHITECTURE.md`.
+
+
+## Configuration and release qualification
+
+Runtime defaults are owned by SettingsDefaults.cs. The installer does not seed managed policy values; redundant unused MSBuild/Inno default declarations have been removed. The Windows test workflow compiles the installer without publishing a release. Authenticode signing remains deployment-specific.

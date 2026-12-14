@@ -148,10 +148,8 @@ namespace NetBannerNG
         private static Task Dump(Exception ex)
         {
             var messageStack = ex.GetMessageStack();
-            var path = Path.Combine(UserHelper.UserTempPath, $"netbannerng-dump-{Guid.NewGuid()}");
-            File.WriteAllText(path, messageStack);
-            Debug.WriteLine($"Dump file is saved to path: {path}");
-            Debug.WriteLine(messageStack);
+            UiDiagnostics.Report($"[ApplicationException] {messageStack}");
+            WriteLatestDiagnostic("netbannerng-last-dump.txt", messageStack);
             return Task.CompletedTask;
         }
 
@@ -160,9 +158,7 @@ namespace NetBannerNG
         {
             try
             {
-                var path = Path.Combine(UserHelper.UserTempPath, $"netbannerng-abort-{Guid.NewGuid()}");
-                File.WriteAllText(path, $"Startup aborted at gate: {gate}{Environment.NewLine}PID={Process.GetCurrentProcess().Id}{Environment.NewLine}Session={Process.GetCurrentProcess().SessionId}{Environment.NewLine}When={DateTime.UtcNow:O}");
-                Debug.WriteLine($"Startup aborted at gate: {gate}. Marker: {path}");
+                WriteLatestDiagnostic("netbannerng-last-abort.txt", $"Startup aborted at gate: {gate}{Environment.NewLine}PID={Process.GetCurrentProcess().Id}{Environment.NewLine}Session={Process.GetCurrentProcess().SessionId}{Environment.NewLine}When={DateTime.UtcNow:O}");
             }
             catch (Exception ex)
             {
@@ -170,6 +166,23 @@ namespace NetBannerNG
             }
         }
 #pragma warning restore CA1031 // Do not catch general exception types
+
+        private static void WriteLatestDiagnostic(string fileName, string message)
+        {
+            const int maxCharacters = 16384;
+#pragma warning disable CA1031 // Diagnostics are best effort and must not interrupt shutdown.
+            try
+            {
+                var path = Path.Combine(UserHelper.UserTempPath, fileName);
+                File.WriteAllText(path, message.Length <= maxCharacters ? message : message.Substring(0, maxCharacters));
+                Trace.TraceInformation($"Latest NetBannerNG diagnostic: {path}");
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceError($"Unable to save NetBannerNG diagnostic: {ex.Message}");
+            }
+#pragma warning restore CA1031
+        }
 
         private static bool TryBeginShutdown()
         {

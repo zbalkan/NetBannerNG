@@ -77,17 +77,6 @@
 			<InnoBuildInfoLines Include="#define MyEventLogSource &quot;$(NetBannerNGEventLogSource)&quot;" />
 			<InnoBuildInfoLines Include="#define MyProgramDataDir &quot;$(NetBannerNGProgramDataDir)&quot;" />
 
-			<InnoBuildInfoLines Include="#define DefaultClassificationProfile &quot;$(NetBannerNGDefaultClassificationProfile)&quot;" />
-			<InnoBuildInfoLines Include="#define DefaultBannerSize &quot;$(NetBannerNGDefaultBannerSize)&quot;" />
-			<InnoBuildInfoLines Include="#define DefaultCustomSettings &quot;$(NetBannerNGDefaultCustomSettings)&quot;" />
-			<InnoBuildInfoLines Include="#define DefaultCustomBackgroundColor &quot;$(NetBannerNGDefaultCustomBackgroundColor)&quot;" />
-			<InnoBuildInfoLines Include="#define DefaultCustomForeColor &quot;$(NetBannerNGDefaultCustomForeColor)&quot;" />
-			<InnoBuildInfoLines Include="#define DefaultInfoCon &quot;$(NetBannerNGDefaultInfoCon)&quot;" />
-			<InnoBuildInfoLines Include="#define DefaultFpCon &quot;$(NetBannerNGDefaultFpCon)&quot;" />
-			<InnoBuildInfoLines Include="#define DefaultCaveatsEnabled &quot;$(NetBannerNGDefaultCaveatsEnabled)&quot;" />
-			<InnoBuildInfoLines Include="#define DefaultDisableBorders &quot;$(NetBannerNGDefaultDisableBorders)&quot;" />
-			<InnoBuildInfoLines Include="#define DefaultShowHostInformation &quot;$(NetBannerNGDefaultShowHostInformation)&quot;" />
-			<InnoBuildInfoLines Include="#define DefaultEnableBottomBanner &quot;$(NetBannerNGDefaultEnableBottomBanner)&quot;" />
 		</ItemGroup>
 
 		<WriteLinesToFile File="$(InnoBuildInfoFile)" Lines="@(InnoBuildInfoLines)" Overwrite="true" Encoding="UTF-8" />

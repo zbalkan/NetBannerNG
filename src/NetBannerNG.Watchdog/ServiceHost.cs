@@ -51,12 +51,18 @@ namespace NetBannerNG.Watchdog
         public ServiceHost()
         {
             ServiceName = "NetBannerNGWatchdog";
+            CanShutdown = true;
             EventLogManager.Initialize();
         }
 
         protected override void OnStart(string[] args) => Run(args);
 
-        protected override void OnStop() => Abort();
+        protected override void OnStop()
+        {
+            // SCM wait hints apply to a pending service stop, not the system shutdown budget.
+            RequestAdditionalTime((int)(ServiceStopTimeout + ChildGracefulExitTimeout + TimeSpan.FromSeconds(5)).TotalMilliseconds);
+            Abort();
+        }
 
         protected override void OnShutdown() => Abort();
 

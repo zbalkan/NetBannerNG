@@ -128,11 +128,10 @@ namespace NetBannerNG.Watchdog
         {
             var messageStack = e.GetMessageStack();
             Log.LogError(EventLogCatalog.UnhandledException, messageStack);
-            var path = Path.Combine(Path.GetTempPath(), $"netbannerng-svcdump-{Guid.NewGuid()}");
-            File.WriteAllText(path, messageStack);
+            // The Windows event log already provides bounded, operator-managed retention.
+            // Avoid accumulating a second copy of every service exception in a temporary directory.
             if (Environment.UserInteractive)
             {
-                Console.WriteLine($"Dump file is saved to path: {path}");
                 Console.WriteLine(messageStack);
             }
         }

@@ -13,7 +13,7 @@ This guide covers day-2 operations for NetBannerNG:
 
 > NetBannerNG installs a Windows service named `NetBannerNGWatchdog` and reads policy from `HKLM\SOFTWARE\Policies\NetBannerNG`.
 > The watchdog supervises one interactive session at a time: the first active WTS session (falling back to the console session). On multi-session hosts (Remote Desktop Session Host, several concurrent RDP users) only that session receives the banner. Do not rely on NetBannerNG as the marking control on such hosts.
-> NetBannerNG supports profile-based classification catalogs via policy value `ClassificationSelection` using the format `<Catalog> - <Classification>` (for example: `NATO - COSMIC TOP SECRET`, `TR - HİZMETE ÖZEL`, `US - TOP SECRET//SENSITIVE COMPARTMENT INFORMATION`).
+> NetBannerNG supports profile-based classification catalogs via policy value `ClassificationSelection` using the format `<Catalog> - <Classification>` (for example: `NATO - COSMIC TOP SECRET`, `TR - HİZMETE ÖZEL`, `US - TOP SECRET//SCI`).
 
 ---
 
@@ -208,3 +208,12 @@ Registry backend reminder:
 ### Classification and FPCON migration
 
 Reconfigure legacy numeric Classification settings using ClassificationSelection. Textual presets without explicit colours use neutral white/black unless custom colours are configured. Review existing French CONFIDENTIEL DÉFENSE deployments with the applicable authority; the historical label remains readable but is no longer a selectable preset. FPCON 0 is hidden, 1–4 represent Alpha through Delta, and 5 represents Normal.
+
+
+### Runtime qualification and diagnostics
+
+Policy is refreshed approximately every five seconds while the UI dispatcher is active. Presentation-only changes do not recreate AppBars; layout changes reconcile required surface groups. Monitor failures are forwarded to the service event log when the diagnostic connection is available. Startup must render all enumerated groups before reporting readiness. Unhealthy groups are reconsidered by scheduled reconciliation; a recorded rendering failure has a 30-second recovery cooldown. Existing watchdog recovery limits remain unchanged.
+
+The watchdog records exceptions in Windows Event Viewer under the NetBannerNG source. The UI retains only its latest exception and startup-abort files in the interactive user's temporary directory (netbannerng-last-dump.txt and netbannerng-last-abort.txt). Each is capped at 16,384 characters. Old GUID-named diagnostic files from earlier versions are not deleted automatically.
+
+For deployment qualification, verify normal service stop, OS shutdown, service restart, and installer upgrade/uninstall on an interactive Windows pilot. Do not equate unit-test or installer compilation success with these results.

@@ -3,7 +3,7 @@
     <Version>1.0.0</Version>
     <Authors>Zafer Balkan</Authors>
     <Company>Zafer Balkan</Company>
-    <Copyright>All Rights Reserved</Copyright>
+    <Copyright>Copyright Zafer Balkan</Copyright>
     <NetBannerNGSharedIconPath>..\Assets\DeltaZulu - dark.ico</NetBannerNGSharedIconPath>
   </PropertyGroup>
 
@@ -26,17 +26,6 @@
     <NetBannerNGPolicyRegistryKey>SOFTWARE\Policies\NetBannerNG</NetBannerNGPolicyRegistryKey>
     <NetBannerNGProgramDataDir>NetBannerNG</NetBannerNGProgramDataDir>
 
-    <NetBannerNGDefaultClassificationProfile>NOT_CONFIGURED</NetBannerNGDefaultClassificationProfile>
-    <NetBannerNGDefaultBannerSize>28</NetBannerNGDefaultBannerSize>
-    <NetBannerNGDefaultCustomSettings>0</NetBannerNGDefaultCustomSettings>
-    <NetBannerNGDefaultCustomBackgroundColor>#FFFFFF</NetBannerNGDefaultCustomBackgroundColor>
-    <NetBannerNGDefaultCustomForeColor>#000000</NetBannerNGDefaultCustomForeColor>
-    <NetBannerNGDefaultInfoCon>0</NetBannerNGDefaultInfoCon>
-    <NetBannerNGDefaultFpCon>0</NetBannerNGDefaultFpCon>
-    <NetBannerNGDefaultCaveatsEnabled>0</NetBannerNGDefaultCaveatsEnabled>
-    <NetBannerNGDefaultDisableBorders>0</NetBannerNGDefaultDisableBorders>
-    <NetBannerNGDefaultShowHostInformation>1</NetBannerNGDefaultShowHostInformation>
-    <NetBannerNGDefaultEnableBottomBanner>0</NetBannerNGDefaultEnableBottomBanner>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'NetBannerNG.Watchdog'">

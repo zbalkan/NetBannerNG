@@ -46,13 +46,18 @@ namespace NetBannerNG.Utils
             HashSet<IntPtr> ownWindowHandles,
             IEnumerable<WindowSnapshot> windows)
         {
-            var boundsGroupToActualGroup = monitors.ToDictionary(
-                monitor => MonitorIdentity.BuildGroupId(string.Empty, monitor.Bounds),
-                MonitorIdentity.BuildGroupId,
-                StringComparer.Ordinal);
+            var boundsGroupToActualGroup = BuildUnambiguousBoundsMap(monitors);
             var groups = monitors.Select(MonitorIdentity.BuildGroupId).ToHashSet(StringComparer.Ordinal);
             return EvaluateByGroup(groups, boundsGroupToActualGroup, ownWindowHandles, windows);
         }
+
+        // Mirrored or duplicate bounds are ambiguous. Leave their markings visible
+        // rather than choosing an arbitrary monitor identity.
+        internal static Dictionary<string, string> BuildUnambiguousBoundsMap(IEnumerable<Monitor> monitors) => monitors
+            .GroupBy(monitor => MonitorIdentity.BuildGroupId(string.Empty, monitor.Bounds), StringComparer.Ordinal)
+            .Select(group => (Bounds: group.Key, Ids: group.Select(MonitorIdentity.BuildGroupId).Distinct(StringComparer.Ordinal).ToArray()))
+            .Where(group => group.Ids.Length == 1)
+            .ToDictionary(group => group.Bounds, group => group.Ids[0], StringComparer.Ordinal);
 
         internal static Dictionary<string, bool> EvaluateByGroup(
             IEnumerable<string> monitorGroupIds,

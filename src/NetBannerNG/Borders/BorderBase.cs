@@ -12,7 +12,12 @@ namespace NetBannerNG.Borders
         internal bool IsDocked { get; set; }
         internal string AppBarMessageKey { get; set; } = string.Empty;
 
-        protected BorderBase() => DpiChanged += OnBorderDpiChanged;
+        protected BorderBase()
+        {
+            ShowActivated = false;
+            Focusable = false;
+            DpiChanged += OnBorderDpiChanged;
+        }
 
         private void OnBorderDpiChanged(object sender, DpiChangedEventArgs e) =>
             // WPF's WM_DPICHANGED handling rescales the window by the DPI ratio, which leaves

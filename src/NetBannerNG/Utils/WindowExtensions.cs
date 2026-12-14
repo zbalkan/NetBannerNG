@@ -36,6 +36,7 @@ namespace NetBannerNG.Utils
             const int gwlExstyle = -20;
             const int wsExToolwindow = 0x80;
             const int wsExAppwindow = 0x40000;
+            const int wsExNoActivate = 0x08000000;
 
             var windowHandle = window.GetHandle();
 
@@ -55,6 +56,10 @@ namespace NetBannerNG.Utils
 
             var currentStyle = GetWindowLongPtr(windowHandle, gwlExstyle).ToInt64();
             var newStyle = (currentStyle | wsExToolwindow) & ~wsExAppwindow;
+            if (window is BorderBase)
+            {
+                newStyle |= wsExNoActivate;
+            }
             SetLastError(0);
             var result2 = SetWindowLongPtr(windowHandle, gwlExstyle, new IntPtr(newStyle));
             if (result2 == IntPtr.Zero)

@@ -95,10 +95,7 @@ namespace NetBannerNG.Utils
             var monitors = Monitor.AllMonitors.ToList();
             var ownWindowHandles = SnapshotOwnWindowHandles();
             var windows = SnapshotWindowsInZOrder();
-            var boundsGroupToActualGroup = monitors.ToDictionary(
-                monitor => MonitorIdentity.BuildGroupId(string.Empty, monitor.Bounds),
-                MonitorIdentity.BuildGroupId,
-                StringComparer.Ordinal);
+            var boundsGroupToActualGroup = FullscreenSuppressionEvaluator.BuildUnambiguousBoundsMap(monitors);
             var suppressingWindows = FullscreenSuppressionEvaluator.FindSuppressingWindowsByGroup(boundsGroupToActualGroup, ownWindowHandles, windows);
             var fullscreenByGroup = monitors
                 .Select(MonitorIdentity.BuildGroupId)
@@ -392,8 +389,9 @@ namespace NetBannerNG.Utils
         {
             const uint gwHwndNext = 2;
             var windows = new List<FullscreenSuppressionEvaluator.WindowSnapshot>();
+            var seen = new HashSet<IntPtr>();
             var current = User32.GetTopWindow(IntPtr.Zero);
-            while (current != IntPtr.Zero)
+            while (current != IntPtr.Zero && seen.Add(current))
             {
                 if (IsFullscreenCandidate(current))
                 {

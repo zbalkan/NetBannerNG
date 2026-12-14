@@ -114,6 +114,20 @@ namespace NetBannerNG.Tests
         }
 
         [TestMethod]
+        public void EvaluateByGroup_KeepsMarkingsVisible_WhenMonitorBoundsAreAmbiguous()
+        {
+            var bounds = new System.Windows.Rect(0, 0, 1920, 1080);
+            var monitors = new[] { new Monitor("DISPLAY1", bounds, bounds, true), new Monitor("DISPLAY2", bounds, bounds, false) };
+            var windows = new[]
+            {
+                new FullscreenSuppressionEvaluator.WindowSnapshot(new IntPtr(10), new MonitorRect { Left = 0, Top = 0, Right = 1920, Bottom = 1080 }, new MonitorRect { Left = 0, Top = 0, Right = 1920, Bottom = 1080 }, true)
+            };
+            var result = FullscreenSuppressionEvaluator.EvaluateByGroup(monitors, new HashSet<IntPtr>(), windows);
+            Assert.IsFalse(result["DISPLAY1"]);
+            Assert.IsFalse(result["DISPLAY2"]);
+        }
+
+        [TestMethod]
         public void IsFullscreen_ReturnsFalse_WhenWindowIsSmallerThanMonitor()
         {
             var window = new MonitorRect { Left = 100, Top = 100, Right = 1000, Bottom = 700 };

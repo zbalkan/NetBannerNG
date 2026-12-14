@@ -68,3 +68,10 @@ flowchart TD
 
 - Surface windows (`Banner`, `BottomBanner`, `BottomBar`, `LeftBar`, `RightBar`) remain responsible for render/dock internals.
 - Monitor-level coordination (creation order, sync cadence, suppression application, close lifecycle) is handled by `MonitorSurfaceSet` and orchestrator/catalog layers.
+
+
+## Explicit runtime boundaries
+
+The banner is a presentation and awareness control, not an access-control boundary. The supervised UI and watchdog preserve their existing identity checks, process supervision and framed-message integrity contract. A native-handle lifecycle redesign and identity-model changes require independent qualification before replacing working controls.
+
+The UI reads one policy snapshot on its dispatcher and notifies presentation bindings. Only layout changes or unhealthy groups require surface reconciliation. A scheduled dispatcher refresh also drives recovery; duplicate monitor geometry is treated conservatively. Time intervals use a process-relative monotonic clock. The watchdog retains its existing recovery circuit and service recovery configuration; changing recovery limits requires an agreed availability objective.
