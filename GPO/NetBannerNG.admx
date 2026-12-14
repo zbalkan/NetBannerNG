@@ -42,7 +42,7 @@
           <item displayName="$(string.ng_class_sel_019)"><value><string>COE - RESTRICTED</string></value></item>
           <item displayName="$(string.ng_class_sel_020)"><value><string>COE - SECRET</string></value></item>
           <item displayName="$(string.ng_class_sel_021)"><value><string>DE - GEHEIM</string></value></item>
-          <item displayName="$(string.ng_class_sel_022)"><value><string>DE - STRENG GEHIM</string></value></item>
+          <item displayName="$(string.ng_class_sel_022)"><value><string>DE - STRENG GEHEIM</string></value></item>
           <item displayName="$(string.ng_class_sel_023)"><value><string>DE - VS-NUR FÜR DEN DIENSTGEBRAUCH</string></value></item>
           <item displayName="$(string.ng_class_sel_024)"><value><string>DE - VS-VERTRAULICH</string></value></item>
           <item displayName="$(string.ng_class_sel_025)"><value><string>DK - FORTROLIGT</string></value></item>
@@ -66,9 +66,8 @@
           <item displayName="$(string.ng_class_sel_043)"><value><string>FI - KÄYTTÖ RAJOITETTU / BEGRÄNSAD TILLGÅNG</string></value></item>
           <item displayName="$(string.ng_class_sel_044)"><value><string>FI - LUOTTAMUKSELLINEN / KONFIDENTIELL</string></value></item>
           <item displayName="$(string.ng_class_sel_045)"><value><string>FI - SALAINEN / HEMLIG</string></value></item>
-          <item displayName="$(string.ng_class_sel_046)"><value><string>FR - CONFIDENTIEL DÉFENSE</string></value></item>
-          <item displayName="$(string.ng_class_sel_047)"><value><string>FR - SECRET DÉFENSE</string></value></item>
-          <item displayName="$(string.ng_class_sel_048)"><value><string>FR - TRÈS SECRET DÉFENSE</string></value></item>
+          <item displayName="$(string.ng_class_sel_047)"><value><string>FR - SECRET</string></value></item>
+          <item displayName="$(string.ng_class_sel_048)"><value><string>FR - TRÈS SECRET</string></value></item>
           <item displayName="$(string.ng_class_sel_049)"><value><string>ICC - CONFIDENTIAL</string></value></item>
           <item displayName="$(string.ng_class_sel_050)"><value><string>ICC - RESTRICTED</string></value></item>
           <item displayName="$(string.ng_class_sel_051)"><value><string>ICC - SECRET</string></value></item>
@@ -116,7 +115,7 @@
           <item displayName="$(string.ng_class_sel_093)"><value><string>US - CONTROLLED UNCLASSIFIED INFORMATION</string></value></item>
           <item displayName="$(string.ng_class_sel_094)"><value><string>US - SECRET</string></value></item>
           <item displayName="$(string.ng_class_sel_095)"><value><string>US - TOP SECRET</string></value></item>
-          <item displayName="$(string.ng_class_sel_096)"><value><string>US - TOP SECRET//SENSITIVE COMPARTMENT INFORMATION</string></value></item>
+          <item displayName="$(string.ng_class_sel_096)"><value><string>US - TOP SECRET//SCI</string></value></item>
           <item displayName="$(string.ng_class_sel_097)"><value><string>US - UNCLASSIFIED</string></value></item>
           <item displayName="$(string.ng_class_sel_098)"><value><string>WASSENAAR - CONFIDENTIAL</string></value></item>
           <item displayName="$(string.ng_class_sel_099)"><value><string>WASSENAAR - RESTRICTED</string></value></item>
@@ -175,6 +174,7 @@
           <item displayName="$(string.unknown_34)"><value><decimal value="2" /></value></item>
           <item displayName="$(string.unknown_35)"><value><decimal value="3" /></value></item>
           <item displayName="$(string.unknown_36)"><value><decimal value="4" /></value></item>
+          <item displayName="$(string.fpcon_normal)"><value><decimal value="5" /></value></item>
         </enum>
       </elements>
     </policy>

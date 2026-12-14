@@ -203,3 +203,8 @@ Registry backend reminder:
 - `README.md`: user-facing purpose and high-level behavior
 - `docs/DEVELOPMENT.md`: architecture, build/test, and developer lifecycle details
 - `docs/FEATURE_PARITY_MATRIX.md`: migration and capability comparison
+
+
+### Classification and FPCON migration
+
+Reconfigure legacy numeric Classification settings using ClassificationSelection. Textual presets without explicit colours use neutral white/black unless custom colours are configured. Review existing French CONFIDENTIEL DÉFENSE deployments with the applicable authority; the historical label remains readable but is no longer a selectable preset. FPCON 0 is hidden, 1–4 represent Alpha through Delta, and 5 represents Normal.

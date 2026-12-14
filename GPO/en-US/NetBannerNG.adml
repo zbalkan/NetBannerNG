@@ -34,6 +34,7 @@
       <string id="unknown_34">Bravo</string>
       <string id="unknown_35">Charlie</string>
       <string id="unknown_36">Delta</string>
+      <string id="fpcon_normal">Normal</string>
       <string id="unknown_8">This policy controls custom banner text and custom foreground/background colors.
 
 If this policy is Enabled, NetBannerNG uses the custom text and color values from this policy. When enabled, the composed banner text uses the selected classification as a base and appends the custom display text; Caveats text from the Caveats policy is not appended.
@@ -62,7 +63,7 @@ If this policy is Disabled or Not Configured, NetBannerNG does not use custom te
       <string id="ng_class_sel_019">COE - RESTRICTED</string>
       <string id="ng_class_sel_020">COE - SECRET</string>
       <string id="ng_class_sel_021">DE - GEHEIM</string>
-      <string id="ng_class_sel_022">DE - STRENG GEHIM</string>
+      <string id="ng_class_sel_022">DE - STRENG GEHEIM</string>
       <string id="ng_class_sel_023">DE - VS-NUR FÜR DEN DIENSTGEBRAUCH</string>
       <string id="ng_class_sel_024">DE - VS-VERTRAULICH</string>
       <string id="ng_class_sel_025">DK - FORTROLIGT</string>
@@ -86,9 +87,8 @@ If this policy is Disabled or Not Configured, NetBannerNG does not use custom te
       <string id="ng_class_sel_043">FI - KÄYTTÖ RAJOITETTU / BEGRÄNSAD TILLGÅNG</string>
       <string id="ng_class_sel_044">FI - LUOTTAMUKSELLINEN / KONFIDENTIELL</string>
       <string id="ng_class_sel_045">FI - SALAINEN / HEMLIG</string>
-      <string id="ng_class_sel_046">FR - CONFIDENTIEL DÉFENSE</string>
-      <string id="ng_class_sel_047">FR - SECRET DÉFENSE</string>
-      <string id="ng_class_sel_048">FR - TRÈS SECRET DÉFENSE</string>
+      <string id="ng_class_sel_047">FR - SECRET</string>
+      <string id="ng_class_sel_048">FR - TRÈS SECRET</string>
       <string id="ng_class_sel_049">ICC - CONFIDENTIAL</string>
       <string id="ng_class_sel_050">ICC - RESTRICTED</string>
       <string id="ng_class_sel_051">ICC - SECRET</string>
@@ -136,7 +136,7 @@ If this policy is Disabled or Not Configured, NetBannerNG does not use custom te
       <string id="ng_class_sel_093">US - CONTROLLED UNCLASSIFIED INFORMATION</string>
       <string id="ng_class_sel_094">US - SECRET</string>
       <string id="ng_class_sel_095">US - TOP SECRET</string>
-      <string id="ng_class_sel_096">US - TOP SECRET//SENSITIVE COMPARTMENT INFORMATION</string>
+      <string id="ng_class_sel_096">US - TOP SECRET//SCI</string>
       <string id="ng_class_sel_097">US - UNCLASSIFIED</string>
       <string id="ng_class_sel_098">WASSENAAR - CONFIDENTIAL</string>
       <string id="ng_class_sel_099">WASSENAAR - RESTRICTED</string>
@@ -184,9 +184,9 @@ If this policy is Disabled or Not Configured, the application uses the managed d
 If this policy is Enabled, the selected INFOCON value is added to the banner text as "INFOCON n". If the value is 0 or missing, no INFOCON label is appended.
 
 If this policy is Disabled or Not Configured, NetBannerNG uses the managed default value of 0, which means INFOCON text is not shown.</string>
-      <string id="ForceProtectionCondition_Help">This policy sets the FPCON level appended to banner text metadata. Allowed values are 1-4; default is 0 (hidden).
+      <string id="ForceProtectionCondition_Help">This policy sets the FPCON level appended to banner text metadata. Allowed values are 1-5; default is 0 (hidden).
 
-If this policy is Enabled, the selected FPCON value is added to the banner text as "FPCON n". If the value is 0 or missing, no FPCON label is appended.
+If this policy is Enabled, the selected FPCON value is added to the banner text as "FPCON ALPHA", "FPCON BRAVO", "FPCON CHARLIE", "FPCON DELTA", or "FPCON NORMAL". If the value is 0 or missing, no FPCON label is appended.
 
 If this policy is Disabled or Not Configured, NetBannerNG uses the managed default value of 0, which means FPCON text is not shown.</string>
     </stringTable>

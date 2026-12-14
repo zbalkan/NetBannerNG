@@ -108,7 +108,7 @@ namespace NetBannerNG
             var caveatsEnabled = registryReader.ResolveInt(PolicyRegistryPath, LocalRegistryPath, "CaveatsEnabled", SettingsDefaults.DefaultCaveatsEnabled) == 1;
             var displayText = customSettings ? registryReader.ResolveString(PolicyRegistryPath, LocalRegistryPath, "CustomDisplayText", string.Empty) : string.Empty;
             var infocon = Clamp(registryReader.ResolveInt(PolicyRegistryPath, LocalRegistryPath, "InfoCon", SettingsDefaults.DefaultInfoCon), MinInfoCon, MaxInfoCon);
-            var fpcon = Clamp(registryReader.ResolveInt(PolicyRegistryPath, LocalRegistryPath, "FpCon", SettingsDefaults.DefaultFpCon), MinFpCon, MaxFpCon);
+            var fpcon = NormalizeFpCon(registryReader.ResolveInt(PolicyRegistryPath, LocalRegistryPath, "FpCon", SettingsDefaults.DefaultFpCon));
             var caveats = caveatsEnabled ? Truncate(registryReader.ResolveString(PolicyRegistryPath, LocalRegistryPath, "Caveats", string.Empty), MaxCaveatsLength) : string.Empty;
             var classificationText = ComposeClassificationText(classificationLabel, displayText, infocon, fpcon, caveats);
 
@@ -120,8 +120,8 @@ namespace NetBannerNG
                 Caveats = caveats,
                 InfoCon = infocon,
                 FpCon = fpcon,
-                CustomBackgroundColor = customSettings ? configuredBackground : ResolveCatalogBackground(classificationProfile, classificationText),
-                CustomForeColor = customSettings ? configuredForeground : ResolveCatalogForeground(classificationProfile, classificationText),
+                CustomBackgroundColor = customSettings ? configuredBackground : ResolveCatalogBackground(classificationProfile, classificationLabel),
+                CustomForeColor = customSettings ? configuredForeground : ResolveCatalogForeground(classificationProfile, classificationLabel),
                 BannerSize = Clamp(registryReader.ResolveInt(PolicyRegistryPath, LocalRegistryPath, "BannerSize", DefaultBannerSize), MinBannerSize, MaxBannerSize),
                 DisableBorders = registryReader.ResolveInt(PolicyRegistryPath, LocalRegistryPath, "DisableBorders", SettingsDefaults.DefaultDisableBorders) == 1,
                 ShowHostInformation = registryReader.ResolveInt(PolicyRegistryPath, LocalRegistryPath, "ShowHostInformation", SettingsDefaults.DefaultShowHostInformation) == 1,
@@ -145,13 +145,30 @@ namespace NetBannerNG
                 label = ClassificationCatalogRegistry.NotConfiguredLabelText;
             }
 
-            return (profile, label);
+            if (string.Equals(profile, DefaultClassificationProfile, StringComparison.Ordinal))
+            {
+                return (profile, ClassificationCatalogRegistry.NotConfiguredLabelText);
+            }
+
+            return (profile, ClassificationCatalogRegistry.Resolve(profile).ResolveCanonicalLabel(label));
         }
 
         private static void AppendConditionValues(List<string> values, int infoCon, int fpCon)
         {
             AddConditionIfEnabled(values, "INFOCON", infoCon);
-            AddConditionIfEnabled(values, "FPCON", fpCon);
+            var fpConName = fpCon switch
+            {
+                1 => "ALPHA",
+                2 => "BRAVO",
+                3 => "CHARLIE",
+                4 => "DELTA",
+                5 => "NORMAL",
+                _ => string.Empty,
+            };
+            if (fpConName.Length > 0)
+            {
+                values.Add("FPCON " + fpConName);
+            }
         }
 
         private static void AddConditionIfEnabled(List<string> values, string label, int level)
@@ -161,6 +178,8 @@ namespace NetBannerNG
                 values.Add($"{label} {level}");
             }
         }
+
+        private static int NormalizeFpCon(int value) => value >= MinFpCon && value <= MaxFpCon ? value : SettingsDefaults.DefaultFpCon;
 
         private static int Clamp(int value, int min, int max)
             => Math.Min(max, Math.Max(min, value));

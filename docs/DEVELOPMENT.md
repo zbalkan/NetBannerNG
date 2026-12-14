@@ -11,7 +11,7 @@ This guide is intended to explain the current architecture and help contributors
 - `src/NetBannerNG.Common` — shared named-pipe contracts, appbar helpers, interop, and security/process helpers.
 - `src/NetBannerNG.Tests` — unit/integration-focused tests for lifecycle, pipe security, settings, and monitor behavior.
 - `installer/setup.iss` — installer and service lifecycle orchestration.
-- `GPO/NetBannerNG.admx` + `GPO/en-*/NetBannerNG.adml` — policy templates.
+- `GPO/NetBannerNG.admx` + `GPO/*/NetBannerNG.adml` — policy templates.
 
 ## Runtime architecture
 
@@ -43,9 +43,9 @@ Behavior:
 
 ```bash
 cd src
-dotnet restore NetBannerNG.sln
-dotnet build NetBannerNG.sln -c Release
-dotnet test NetBannerNG.sln -c Release
+dotnet restore NetBannerNG.slnx
+dotnet build NetBannerNG.slnx -c Release
+dotnet test NetBannerNG.slnx -c Release
 ```
 
 ## Service debug mode

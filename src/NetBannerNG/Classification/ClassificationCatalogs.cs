@@ -18,6 +18,21 @@ namespace NetBannerNG.Classification
         internal string CanonicalLabelForValue(int value, string fallback)
             => _valueLabels.TryGetValue(value, out var label) ? label : fallback;
 
+        // Resolve a policy label independently of supplementary display text.
+        internal string ResolveCanonicalLabel(string label)
+        {
+            var normalized = Normalize(label);
+            foreach (var entry in _entries)
+            {
+                if (entry.Matches(normalized))
+                {
+                    return entry.Label;
+                }
+            }
+
+            return label;
+        }
+
         internal string ResolveBackgroundFromBannerText(string classificationText, string fallbackHex)
         {
             var tokens = ExtractCandidateTokens(classificationText);
@@ -103,8 +118,8 @@ namespace NetBannerNG.Classification
         {
             Key = key;
             Label = Normalize(label);
-            BackgroundHex = string.IsNullOrWhiteSpace(backgroundHex) ? "#007A33" : backgroundHex;
-            ForegroundHex = string.IsNullOrWhiteSpace(foregroundHex) ? "#FFFFFF" : foregroundHex;
+            BackgroundHex = string.IsNullOrWhiteSpace(backgroundHex) ? "#FFFFFF" : backgroundHex;
+            ForegroundHex = string.IsNullOrWhiteSpace(foregroundHex) ? "#000000" : foregroundHex;
             Priority = priority;
             _aliases = aliases ?? Array.Empty<string>();
             for (var i = 0; i < _aliases.Length; i++)
@@ -224,7 +239,7 @@ namespace NetBannerNG.Classification
                 new ClassificationCatalogEntry("CONFIDENTIAL", "CONFIDENTIAL", "#0033A0", "#FFFFFF", 30, "C"),
                 new ClassificationCatalogEntry("SECRET", "SECRET", "#C8102E", "#FFFFFF", 40, "S"),
                 new ClassificationCatalogEntry("TOP_SECRET", "TOP SECRET", "#FF8C00", "#FFFFFF", 50, "TS"),
-                new ClassificationCatalogEntry("TS_SCI", "TOP SECRET//SENSITIVE COMPARTMENT INFORMATION", "#FCE83A", "#000000", 60, "TS//SCI"),
+                new ClassificationCatalogEntry("TS_SCI", "TOP SECRET//SCI", "#FCE83A", "#000000", 60, "TS//SCI", "TOP SECRET//SENSITIVE COMPARTMENT INFORMATION", "TOP SECRET//SENSITIVE COMPARTMENTED INFORMATION"),
             },
             new Dictionary<int, string>());
 
@@ -258,7 +273,7 @@ namespace NetBannerNG.Classification
                 new ClassificationCatalogEntry("OFFICIAL", "OFFICIAL", null, null, 20),
                 new ClassificationCatalogEntry("OFFICIAL_SENSITIVE", "OFFICIAL: SENSITIVE", null, null, 30, "OFFICIAL SENSITIVE"),
                 new ClassificationCatalogEntry("CONFIDENTIAL", "CONFIDENTIAL", null, null, 40),
-                new ClassificationCatalogEntry("SECRET", "SECRET", "#FFA500", "#000000", 50, "#000000"),
+                new ClassificationCatalogEntry("SECRET", "SECRET", "#FFA500", "#000000", 50),
                 new ClassificationCatalogEntry("TOP_SECRET", "TOP SECRET", null, null, 60),
             },
             new Dictionary<int, string>());
@@ -269,7 +284,7 @@ namespace NetBannerNG.Classification
                 new ClassificationCatalogEntry("VS_NFD", "VS-NUR FÜR DEN DIENSTGEBRAUCH", null, null, 10),
                 new ClassificationCatalogEntry("VS_VERTRAULICH", "VS-VERTRAULICH", null, null, 20),
                 new ClassificationCatalogEntry("GEHEIM", "GEHEIM", null, null, 30),
-                new ClassificationCatalogEntry("STRENG_GEHEIM", "STRENG GEHEIM", null, null, 40),
+                new ClassificationCatalogEntry("STRENG_GEHEIM", "STRENG GEHEIM", null, null, 40, "STRENG GEHIM"),
             },
             new Dictionary<int, string>());
 
@@ -288,7 +303,7 @@ namespace NetBannerNG.Classification
 
         private static ClassificationCatalog BuildEstoniaCatalog() => new(new[] { new ClassificationCatalogEntry("EE_TS", "TÄIESTI SALAJANE", null, null, 40), new ClassificationCatalogEntry("EE_S", "SALAJANE", null, null, 30), new ClassificationCatalogEntry("EE_C", "KONFIDENTSIAALNE", null, null, 20), new ClassificationCatalogEntry("EE_R", "PIIRATUD", null, null, 10), }, new Dictionary<int, string>());
 
-        private static ClassificationCatalog BuildFranceCatalog() => new(new[] { new ClassificationCatalogEntry("FR_TS", "TRÈS SECRET DÉFENSE", null, null, 40), new ClassificationCatalogEntry("FR_S", "SECRET DÉFENSE", null, null, 30), new ClassificationCatalogEntry("FR_C", "CONFIDENTIEL DÉFENSE", null, null, 20), }, new Dictionary<int, string>());
+        private static ClassificationCatalog BuildFranceCatalog() => new(new[] { new ClassificationCatalogEntry("FR_TS", "TRÈS SECRET", null, null, 40, "TRÈS SECRET DÉFENSE"), new ClassificationCatalogEntry("FR_S", "SECRET", null, null, 30, "SECRET DÉFENSE"), new ClassificationCatalogEntry("FR_C", "CONFIDENTIEL DÉFENSE", null, null, 20), }, new Dictionary<int, string>());
 
         private static ClassificationCatalog BuildItalyCatalog() => new(new[] { new ClassificationCatalogEntry("IT_TS", "SEGRETISSIMO", null, null, 40), new ClassificationCatalogEntry("IT_S", "SEGRETO", null, null, 30), new ClassificationCatalogEntry("IT_C", "RISERVATISSIMO", null, null, 20), new ClassificationCatalogEntry("IT_R", "RISERVATO", null, null, 10), }, new Dictionary<int, string>());
 

@@ -21,7 +21,7 @@ namespace NetBannerNG.Tests
                 2,
                 "REL TO USA");
 
-            Assert.AreEqual("Secret | NOFORN | INFOCON 3 | FPCON 2 | REL TO USA", composed);
+            Assert.AreEqual("Secret | NOFORN | INFOCON 3 | FPCON BRAVO | REL TO USA", composed);
 
             var minimal = InvokePrivate<string>(
                 "ComposeClassificationText",
@@ -32,6 +32,31 @@ namespace NetBannerNG.Tests
                 "");
 
             Assert.AreEqual("Unclassified", minimal);
+        }
+
+        [TestMethod]
+        [DataRow(0, "SECRET")]
+        [DataRow(1, "SECRET | FPCON ALPHA")]
+        [DataRow(2, "SECRET | FPCON BRAVO")]
+        [DataRow(3, "SECRET | FPCON CHARLIE")]
+        [DataRow(4, "SECRET | FPCON DELTA")]
+        [DataRow(5, "SECRET | FPCON NORMAL")]
+        [DataRow(6, "SECRET")]
+        public void ComposeClassificationText_UsesNamedFpCon(int level, string expected)
+        {
+            Assert.AreEqual(expected, InvokePrivate<string>("ComposeClassificationText", "SECRET", "", 0, level, ""));
+        }
+
+        [TestMethod]
+        [DataRow("DE - STRENG GEHIM", "STRENG GEHEIM")]
+        [DataRow("FR - SECRET DÉFENSE", "SECRET")]
+        [DataRow("FR - TRÈS SECRET DÉFENSE", "TRÈS SECRET")]
+        [DataRow("FR - CONFIDENTIEL DÉFENSE", "CONFIDENTIEL DÉFENSE")]
+        [DataRow("US - TOP SECRET//SENSITIVE COMPARTMENT INFORMATION", "TOP SECRET//SCI")]
+        public void ParseClassificationSelection_RecognisesPersistedLabels(string selection, string expected)
+        {
+            var parsed = InvokePrivate<ValueTuple<string, string>>("ParseClassificationSelection", selection);
+            Assert.AreEqual(expected, parsed.Item2);
         }
 
         [TestMethod]

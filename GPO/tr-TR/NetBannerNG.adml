@@ -34,6 +34,7 @@
       <string id="unknown_34">Bravo</string>
       <string id="unknown_35">Charlie</string>
       <string id="unknown_36">Delta</string>
+      <string id="fpcon_normal">Normal</string>
       <string id="unknown_8">Bu ilke özel bant metnini ve özel ön plan/arka plan renklerini denetler.
 
 Bu ilke Etkin ise NetBannerNG bu ilkedeki özel metin ve renk değerlerini kullanır. Etkin olduğunda, oluşturulan bant metni seçili gizlilik derecesini temel alır ve özel görüntüleme metnini ekler; Ek İbareler ilkesindeki metin eklenmez.
@@ -62,7 +63,7 @@ Bu ilke Devre Dışı veya Yapılandırılmadı ise NetBannerNG bu ilkedeki öze
       <string id="ng_class_sel_019">COE - RESTRICTED</string>
       <string id="ng_class_sel_020">COE - SECRET</string>
       <string id="ng_class_sel_021">DE - GEHEIM</string>
-      <string id="ng_class_sel_022">DE - STRENG GEHIM</string>
+      <string id="ng_class_sel_022">DE - STRENG GEHEIM</string>
       <string id="ng_class_sel_023">DE - VS-NUR FÜR DEN DIENSTGEBRAUCH</string>
       <string id="ng_class_sel_024">DE - VS-VERTRAULICH</string>
       <string id="ng_class_sel_025">DK - FORTROLIGT</string>
@@ -86,9 +87,8 @@ Bu ilke Devre Dışı veya Yapılandırılmadı ise NetBannerNG bu ilkedeki öze
       <string id="ng_class_sel_043">FI - KÄYTTÖ RAJOITETTU / BEGRÄNSAD TILLGÅNG</string>
       <string id="ng_class_sel_044">FI - LUOTTAMUKSELLINEN / KONFIDENTIELL</string>
       <string id="ng_class_sel_045">FI - SALAINEN / HEMLIG</string>
-      <string id="ng_class_sel_046">FR - CONFIDENTIEL DÉFENSE</string>
-      <string id="ng_class_sel_047">FR - SECRET DÉFENSE</string>
-      <string id="ng_class_sel_048">FR - TRÈS SECRET DÉFENSE</string>
+      <string id="ng_class_sel_047">FR - SECRET</string>
+      <string id="ng_class_sel_048">FR - TRÈS SECRET</string>
       <string id="ng_class_sel_049">ICC - CONFIDENTIAL</string>
       <string id="ng_class_sel_050">ICC - RESTRICTED</string>
       <string id="ng_class_sel_051">ICC - SECRET</string>
@@ -136,7 +136,7 @@ Bu ilke Devre Dışı veya Yapılandırılmadı ise NetBannerNG bu ilkedeki öze
       <string id="ng_class_sel_093">US - CONTROLLED UNCLASSIFIED INFORMATION</string>
       <string id="ng_class_sel_094">US - SECRET</string>
       <string id="ng_class_sel_095">US - TOP SECRET</string>
-      <string id="ng_class_sel_096">US - TOP SECRET//SENSITIVE COMPARTMENT INFORMATION</string>
+      <string id="ng_class_sel_096">US - TOP SECRET//SCI</string>
       <string id="ng_class_sel_097">US - UNCLASSIFIED</string>
       <string id="ng_class_sel_098">WASSENAAR - CONFIDENTIAL</string>
       <string id="ng_class_sel_099">WASSENAAR - RESTRICTED</string>
@@ -184,9 +184,9 @@ Bu ilke Devre Dışı veya Yapılandırılmadı ise uygulama NetBannerNG tarafı
 Bu ilke Etkin ise seçili INFOCON değeri bant metnine "INFOCON n" olarak eklenir. Değer 0 ise veya eksikse INFOCON etiketi eklenmez.
 
 Bu ilke Devre Dışı veya Yapılandırılmadı ise NetBannerNG yönetilen varsayılan değer olan 0’ı kullanır; bu, INFOCON metninin gösterilmeyeceği anlamına gelir.</string>
-      <string id="ForceProtectionCondition_Help">Bu ilke bant metni üst verisine eklenen FPCON seviyesini ayarlar. İzin verilen değerler 1-4 arasındadır; varsayılan değer 0’dır (gizli).
+      <string id="ForceProtectionCondition_Help">Bu ilke bant metni üst verisine eklenen FPCON seviyesini ayarlar. İzin verilen değerler 1-5 arasındadır; varsayılan değer 0’dır (gizli).
 
-Bu ilke Etkin ise seçili FPCON değeri bant metnine "FPCON n" olarak eklenir. Değer 0 ise veya eksikse FPCON etiketi eklenmez.
+Bu ilke Etkin ise seçili FPCON değeri bant metnine "FPCON ALPHA", "FPCON BRAVO", "FPCON CHARLIE", "FPCON DELTA" veya "FPCON NORMAL" olarak eklenir. Değer 0 ise veya eksikse FPCON etiketi eklenmez.
 
 Bu ilke Devre Dışı veya Yapılandırılmadı ise NetBannerNG yönetilen varsayılan değer olan 0’ı kullanır; bu, FPCON metninin gösterilmeyeceği anlamına gelir.</string>
     </stringTable>

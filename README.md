@@ -41,13 +41,13 @@ Set `ClassificationSelection` to choose both catalog and level in the format `<C
 
 Compatibility behavior:
 
-- If `ClassificationSelection` is unset and the legacy `Classification` value is `1..4`, NetBannerNG maps the value to the `US` profile for compatibility.
-- Otherwise, NetBannerNG uses the `NOT_CONFIGURED` default profile ("Classification not configured").
+- Missing or malformed `ClassificationSelection` uses the `NOT_CONFIGURED` profile ("Classification not configured"). Legacy numeric `Classification` values are not interpreted; administrators must configure an explicit selection.
+- Persisted German and US spelling variants and French historical Secret/Très Secret labels are recognised. Historical `CONFIDENTIEL DÉFENSE` remains displayable for existing deployments but is no longer offered for new policy selections; administrators must reassess those deployments rather than automatically downgrade them.
 
 Catalog notes:
 
 - `NATO` and `US` include full built-in color definitions; some other profiles include limited entry-specific colors (for example `AU` for `SECRET`).
-- Most other profiles provide textual marking presets only.
+- Most other profiles provide textual marking presets only, with neutral white background and black text unless custom colours are configured. FPCON values 1–4 display ALPHA–DELTA, 5 displays NORMAL, and 0 hides FPCON.
 - Organizations remain responsible for validating markings, colors, translations, caveats, and policy suitability against their own rules.
 
 ## Documentation
@@ -63,10 +63,10 @@ NetBannerNG is a display and awareness utility. It is not an access-control, aut
 
 ### Service/client pipe trust model (operations summary)
 
-- The service endpoint uses a session-bound pipe name (`NetBannerNG.<SessionId>`) so only clients targeting the current interactive session name are considered.
+- The service endpoint uses a session-bound pipe name (`netbannerng-pipe-s<SessionId>`) so only clients targeting the current interactive session name are considered.
 - Pipe ACLs are built with the active interactive user SID and explicit deny rules for network principals.
 - Client identity is verified against the active interactive user SID when connection metadata exposes SID details.
-- Interactive username fallback is **permanently disabled** in Release builds. Available only in Debug builds via `NETBANNERNG_PIPE_IDENTITY_FALLBACK=1` for local troubleshooting.
+- The current implementation enables ACL-bound identity fallback. It is not controlled by an environment variable or build configuration.
 - If fallback is used because SID/username metadata are unavailable on a transport, the service emits a dedicated high-signal event (`EventId 3018`) with connection type, pipe name, and reason.
 
 ## Source acknowledgements

@@ -11,6 +11,8 @@ namespace NetBannerNG.Tests
     [TestClass]
     public class ClassificationCatalogTests
     {
+        private static readonly string[] Locales = { "en-GB", "en-US", "tr-TR" };
+
         [TestMethod]
         [DataRow("UK", "UK TOP SECRET")]
         [DataRow("DE", "GEHEIM")]
@@ -55,7 +57,7 @@ namespace NetBannerNG.Tests
                 var label = value.Substring(separator + 3);
                 Assert.AreNotEqual("unmatched", catalog.ResolveBackgroundFromBannerText(label, "unmatched"), value);
             }
-            foreach (var locale in new[] { "en-GB", "en-US", "tr-TR" })
+            foreach (var locale in Locales)
             {
                 using var localeReader = XmlReader.Create(Path.Combine(path, locale, "NetBannerNG.adml"), new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
                 var resource = XDocument.Load(localeReader);
