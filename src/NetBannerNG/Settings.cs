@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Windows.Media;
 using Microsoft.Win32;
 using NetBannerNG.Classification;
+using NetBannerNG.Common;
 using NetBannerNG.Utils;
 
 namespace NetBannerNG
@@ -63,6 +64,7 @@ namespace NetBannerNG
 
         internal SettingsChange Refresh()
         {
+            using var timing = RenderingTelemetry.Measure("Settings.Refresh");
             var newSettings = LoadSettings();
             var hostInformation = newSettings.ShowHostInformation ? GatherHostInfo() : string.Empty;
             var changes = GetChanges(_currentSettings, newSettings);

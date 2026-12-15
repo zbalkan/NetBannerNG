@@ -111,6 +111,7 @@ namespace NetBannerNG.Common.AppBar
                 throw new ArgumentException("AppBar callback message key must be set.", nameof(messageKey));
             }
 
+            using var timing = RenderingTelemetry.Measure(edge == DockEdge.None ? "AppBar.Undock" : "AppBar.Dock", messageKey);
             Debug.WriteLine($"Started docking window {appbarWindow} to {Enum.GetName(typeof(DockEdge), edge)} (topMost = {topMost}).");
             if (childElement != null)
             {
@@ -163,6 +164,7 @@ namespace NetBannerNG.Common.AppBar
                 throw new ArgumentNullException(nameof(appbarWindow));
             }
 
+            using var timing = RenderingTelemetry.Measure("AppBar.Position", info.CallbackMessageKey);
             var barData = new APPBARDATA().FromWindow(appbarWindow, info.Edge);
 
             Debug.WriteLine($"Attempting to get work area of window {appbarWindow}.");
@@ -211,6 +213,7 @@ namespace NetBannerNG.Common.AppBar
             var measureTarget = childElement ?? (FrameworkElement)appbarWindow;
             if (measureTarget.ActualWidth == 0 || measureTarget.ActualHeight == 0)
             {
+                using var timing = RenderingTelemetry.Measure("WPF.UpdateLayout");
                 appbarWindow.UpdateLayout();
             }
 
@@ -222,6 +225,7 @@ namespace NetBannerNG.Common.AppBar
 
         private static void DoResize(Window appbarWindow, Rect rect)
         {
+            using var timing = RenderingTelemetry.Measure("WPF.Resize");
             appbarWindow.Width = rect.Width;
             appbarWindow.Height = rect.Height;
             appbarWindow.Top = rect.Top;
@@ -234,6 +238,7 @@ namespace NetBannerNG.Common.AppBar
 
         private static Rect GetActualWorkArea(RegisterInfo info)
         {
+            using var timing = RenderingTelemetry.Measure("AppBar.ReadWorkArea", info.CallbackMessageKey);
             var hWnd = info.Window?.GetHandle() ?? IntPtr.Zero;
             var cwa = Monitor.GetMonitorWorkArea(hWnd);
 
@@ -283,12 +288,14 @@ namespace NetBannerNG.Common.AppBar
         }
         private static APPBARDATA SendAppBarRemovalToShell(APPBARDATA abd)
         {
+            using var timing = RenderingTelemetry.Measure("Shell.Remove");
             _ = SHAppBarMessage((int)AbMsg.AbmRemove, ref abd);
             return abd;
         }
 
         private static APPBARDATA SendNewAppBarToShell(APPBARDATA abd)
         {
+            using var timing = RenderingTelemetry.Measure("Shell.New");
             _ = SHAppBarMessage((int)AbMsg.AbmNew, ref abd);
             return abd;
         }
@@ -400,15 +407,18 @@ namespace NetBannerNG.Common.AppBar
                     return IntPtr.Zero;
                 }
 
+                RenderingTelemetry.Mark("Shell.PosChanged.Received", CallbackMessageKey);
                 Interlocked.Increment(ref _posChangedReceived);
                 if (IsBatchActive)
                 {
+                    RenderingTelemetry.Mark("Shell.PosChanged.SkippedBatch", CallbackMessageKey);
                     Interlocked.Increment(ref _posChangedSkippedBatch);
                     return IntPtr.Zero;
                 }
 
                 if (IsInPostBatchSettleWindow())
                 {
+                    RenderingTelemetry.Mark("Shell.PosChanged.SkippedSettle", CallbackMessageKey);
                     Interlocked.Increment(ref _posChangedSkippedSettle);
                     return IntPtr.Zero;
                 }
@@ -418,12 +428,14 @@ namespace NetBannerNG.Common.AppBar
                 var previousTicks = Interlocked.Read(ref LastPosChangedHandledAtTicks);
                 if (previousTicks > 0 && nowTicks - previousTicks < debounceWindowTicks)
                 {
+                    RenderingTelemetry.Mark("Shell.PosChanged.SkippedDebounce", CallbackMessageKey);
                     Interlocked.Increment(ref _posChangedSkippedDebounce);
                     return IntPtr.Zero;
                 }
 
                 // Fix: Use a ref field, not a property or indexer
                 Interlocked.Exchange(ref LastPosChangedHandledAtTicks, nowTicks);
+                RenderingTelemetry.Mark("Shell.PosChanged.Handled", CallbackMessageKey);
                 _ = Interlocked.Increment(ref _posChangedHandled);
                 IsHandled = true;
                 try
@@ -478,6 +490,7 @@ namespace NetBannerNG.Common.AppBar
 
                 var appBarData = new APPBARDATA().WithWindow(Window);
                 appBarData.uCallbackMessage = (uint)CallbackId;
+                using var timing = RenderingTelemetry.Measure("Shell.ExplorerReregister", CallbackMessageKey);
                 var registrationResult = SHAppBarMessage((int)AbMsg.AbmNew, ref appBarData);
                 if (registrationResult == 0)
                 {
@@ -583,14 +596,21 @@ namespace NetBannerNG.Common.AppBar
             // our originally computed rectangle via ABM_SETPOS so the shell registers the
             // appbar at the position we actually want.
             var desiredRc = barData.rc;
-            _ = SHAppBarMessage((int)AbMsg.AbmQuerypos, ref barData);
+            using (RenderingTelemetry.Measure("Shell.QueryPos"))
+            {
+                _ = SHAppBarMessage((int)AbMsg.AbmQuerypos, ref barData);
+            }
             barData.rc = desiredRc;
-            _ = SHAppBarMessage((int)AbMsg.AbmSetpos, ref barData);
+            using (RenderingTelemetry.Measure("Shell.SetPos"))
+            {
+                _ = SHAppBarMessage((int)AbMsg.AbmSetpos, ref barData);
+            }
             return barData;
         }
 
         private static void SetDwmBoolAttribute(IntPtr hWnd, DWMWINDOWATTRIBUTE attribute, bool enabled)
         {
+            using var timing = RenderingTelemetry.Measure("DWM.SetAttribute");
             var value = enabled ? 1 : 0;
             var hresult = DwmSetWindowAttribute(hWnd, (int)attribute, ref value, sizeof(int));
             if (hresult != 0)

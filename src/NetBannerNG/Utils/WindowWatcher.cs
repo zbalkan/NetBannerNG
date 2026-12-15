@@ -92,6 +92,7 @@ namespace NetBannerNG.Utils
 
         private static void ApplyPerMonitorFullscreenSuppression()
         {
+            using var timing = NetBannerNG.Common.RenderingTelemetry.Measure("Fullscreen.Evaluate");
             var monitors = Monitor.AllMonitors.ToList();
             var ownWindowHandles = SnapshotOwnWindowHandles();
             var windows = SnapshotWindowsInZOrder();
@@ -105,6 +106,7 @@ namespace NetBannerNG.Utils
 
             Debug.WriteLine($"[Fullscreen][Scan] Monitors={monitors.Count} OwnWindows={ownWindowHandles.Count} WindowsScanned={windows.Count}");
             BeginOnUi(() => {
+                using var applyTiming = NetBannerNG.Common.RenderingTelemetry.Measure("Fullscreen.Apply");
                 var suppressionStateByGroup = fullscreenByGroup.ToDictionary(
                     pair => pair.Key,
                     pair => new FullscreenSuppressionState(pair.Value, fullscreenAppByGroup.TryGetValue(pair.Key, out var appName) ? appName : null),

@@ -30,6 +30,7 @@ namespace NetBannerNG
             _monitorIdentityProvider = monitorIdentity;
             _cleanStart = cleanStart;
             _monitorIdentity = _monitorIdentityProvider.BuildGroupId(monitor.Name, monitor.Bounds);
+            using var timing = RenderingTelemetry.Measure("Group.CreateWindows", _monitorIdentity);
             _windows = CreateWindows().ToList();
         }
 
@@ -70,6 +71,7 @@ namespace NetBannerNG
                 return;
             }
 
+            using var timing = RenderingTelemetry.Measure(isSuppressed ? "Group.Suppress" : "Group.Restore", GroupId);
             Debug.WriteLine($"[EVT:4210][MonitorSurfaceSet][SetSuppressed] Group={GroupId} IsSuppressed={isSuppressed}");
 
             // Do not commit the group state until every window reaches the requested state.
@@ -98,6 +100,7 @@ namespace NetBannerNG
                         {
                             if (!window.IsVisible)
                             {
+                                using var showTiming = RenderingTelemetry.Measure("WPF.Show", window.AppBarMessageKey);
                                 window.Show();
                             }
 
@@ -151,7 +154,14 @@ namespace NetBannerNG
         }
 
         private static void ShowWindowIfNeeded(BorderBase window)
-        { if (!window.IsVisible) { window.Render(); window.Show(); } }
+        {
+            if (!window.IsVisible)
+            {
+                window.Render();
+                using var timing = RenderingTelemetry.Measure("WPF.Show", window.AppBarMessageKey);
+                window.Show();
+            }
+        }
 
         private void MarkFailure(string stage, string windowType, Exception ex)
         {

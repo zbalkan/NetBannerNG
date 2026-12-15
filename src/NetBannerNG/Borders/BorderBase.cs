@@ -2,6 +2,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Threading;
+using NetBannerNG.Common;
 using NetBannerNG.Common.AppBar;
 using NetBannerNG.Utils;
 
@@ -17,9 +18,12 @@ namespace NetBannerNG.Borders
             ShowActivated = false;
             Focusable = false;
             DpiChanged += OnBorderDpiChanged;
+            ContentRendered += (_, _) => RenderingTelemetry.Mark("WPF.ContentRendered", AppBarMessageKey);
         }
 
-        private void OnBorderDpiChanged(object sender, DpiChangedEventArgs e) =>
+        private void OnBorderDpiChanged(object sender, DpiChangedEventArgs e)
+        {
+            RenderingTelemetry.Mark("WPF.DpiChanged", AppBarMessageKey);
             // WPF's WM_DPICHANGED handling rescales the window by the DPI ratio, which leaves
             // the bar at the wrong pixel rect for its monitor. Trigger a fresh re-dock so
             // AbSetPos recomputes pixel/DIP coordinates against the current monitor matrix.
@@ -34,11 +38,13 @@ namespace NetBannerNG.Borders
                     return;
                 }
 
+                using var timing = RenderingTelemetry.Measure("WPF.DpiRedock", AppBarMessageKey);
                 using (AppBarFunctions.Batch())
                 {
                     Render(true);
                 }
             }), DispatcherPriority.Background);
+        }
 
         internal abstract void Render(bool needsResize = false);
 
@@ -51,7 +57,11 @@ namespace NetBannerNG.Borders
                 throw new ArgumentNullException(nameof(layoutAction));
             }
 
-            ReadSettings();
+            using var timing = RenderingTelemetry.Measure(needsResize ? "Surface.RenderLayout" : "Surface.RenderPresentation", AppBarMessageKey);
+            using (RenderingTelemetry.Measure("Surface.ReadSettings", AppBarMessageKey))
+            {
+                ReadSettings();
+            }
             if (!needsResize)
             {
                 return;
@@ -79,7 +89,11 @@ namespace NetBannerNG.Borders
             return Math.Max(minFontSize, Math.Min(maxFontSize, fontSize));
         }
 
-        internal void ApplyPostDockVisualState() => this.HideFromTaskBar();
+        internal void ApplyPostDockVisualState()
+        {
+            using var timing = RenderingTelemetry.Measure("Surface.PostDock", AppBarMessageKey);
+            this.HideFromTaskBar();
+        }
 
         protected override void OnClosing(CancelEventArgs e)
         {

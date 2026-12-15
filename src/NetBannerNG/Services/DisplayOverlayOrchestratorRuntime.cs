@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Windows.Threading;
+using NetBannerNG.Common;
 using NetBannerNG.Common.AppBar;
 using NetBannerNG.Utils;
 using Monitor = NetBannerNG.Common.Monitor;
@@ -90,6 +91,7 @@ namespace NetBannerNG.Services
                 return;
             }
 
+            using var timing = RenderingTelemetry.Measure("Overlay.Initiate");
             ResetPreviousMonitors();
             var groupsToShow = _surfaceCatalog.Reconcile(_previousMonitors, _cleanStart);
             Debug.WriteLine($"[EVT:4201][OverlayOrchestrator][Reconcile][Initiate] MonitorCount={_previousMonitors.Count} GroupsToShow={groupsToShow.Count} CleanStart={_cleanStart}");
@@ -112,6 +114,7 @@ namespace NetBannerNG.Services
 
         private void RefreshCore(bool forceTopology)
         {
+            using var timing = RenderingTelemetry.Measure(forceTopology ? "Overlay.TopologyRefresh" : "Overlay.SettingsTick");
             if (_shutdownInProgress)
             {
                 return;
@@ -172,6 +175,7 @@ namespace NetBannerNG.Services
 
         private void ShowGroups(IEnumerable<IMonitorSurfaceSet> groups)
         {
+            using var timing = RenderingTelemetry.Measure("Overlay.ShowGroups");
             var orderedGroups = groups.OrderByDescending(g => g.Monitor.IsPrimary).ThenBy(g => g.Monitor.Bounds.Y).ThenBy(g => g.Monitor.Bounds.X).ToList();
             if (orderedGroups.Count == 0)
             {
@@ -183,6 +187,7 @@ namespace NetBannerNG.Services
 
             foreach (var group in orderedGroups)
             {
+                using var groupTiming = RenderingTelemetry.Measure("Group.Show", group.GroupId);
                 var launchEntries = group.CreateLaunchEntries().ToList();
                 using (AppBarFunctions.Batch())
                 {
