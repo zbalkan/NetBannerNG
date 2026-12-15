@@ -31,10 +31,53 @@ jobs:
       - name: Run unit tests
         run: dotnet test src/NetBannerNG.Tests/NetBannerNG.Tests.csproj --configuration Release --no-build --logger "trx;LogFileName=results.trx" --results-directory TestResults
 
+      - name: Verify external ETW capture and decoding
+        shell: pwsh
+        run: |
+          $session = 'NetBannerNGRendering-' + [guid]::NewGuid().ToString('N')
+          $etl = Join-Path $env:RUNNER_TEMP 'rendering-smoke.etl'
+          logman start $session -p '{BDBD6677-5E50-4E32-9B40-953AA4F4F27B}' 0xFFFFFFFFFFFFFFFF 0x5 -o $etl -ets
+          if ($LASTEXITCODE -ne 0) { throw 'ETW start failed' }
+          try {
+            dotnet test src/NetBannerNG.Tests/NetBannerNG.Tests.csproj --configuration Release --no-build --filter 'FullyQualifiedName~RenderingTelemetryTests'
+            if ($LASTEXITCODE -ne 0) { throw 'ETW producer test failed' }
+          } finally {
+            logman stop $session -ets
+            if ($LASTEXITCODE -ne 0) { throw 'ETW stop failed' }
+          }
+          dotnet run --project tools/rendering/RenderingTrace.csproj --configuration Release -- $etl "$env:RUNNER_TEMP/rendering-smoke"
+          if ($LASTEXITCODE -ne 0) { throw 'ETW decoding failed' }
+          $summary = Get-Content "$env:RUNNER_TEMP/rendering-smoke/summary.json" -Raw | ConvertFrom-Json
+          $scope = @($summary.Operations | Where-Object { $_.Operation -eq 'Test.Rendering.Scope' -and $_.Surface -eq 'TestSurface' })
+          $mark = @($summary.Operations | Where-Object { $_.Operation -eq 'Test.Rendering.Mark' -and $_.Surface -eq 'TestSurface' })
+          if ($summary.LostEvents -ne 0 -or $scope.Count -ne 1 -or $scope[0].Count -ne 1 -or $mark.Count -ne 1 -or $mark[0].Count -ne 1 -or $mark[0].MaxMicroseconds -ne 0) {
+            throw 'Unexpected ETW smoke-test results'
+          }
+
       - name: Compile installer (no publication)
         uses: Minionguyjpro/Inno-Setup-Action@202dd0c4950ef315b6ba13359998fe120179b147
         with:
           path: installer/setup.iss
+
+      - name: Upload qualification installer
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: qualification-installer-${{ github.sha }}
+          path: installer/installer-output/*-Setup.exe
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload ETW smoke evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: rendering-etw-smoke
+          path: |
+            ${{ runner.temp }}/rendering-smoke.etl
+            ${{ runner.temp }}/rendering-smoke/*.csv
+            ${{ runner.temp }}/rendering-smoke/*.json
+          if-no-files-found: ignore
 
       - name: Upload test results
         if: always()

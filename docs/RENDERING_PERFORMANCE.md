@@ -28,6 +28,22 @@ tracerpt "$env:TEMP\NetBannerNG-rendering.etl" -of CSV -o "$env:TEMP\NetBannerNG
 
 `WPF.Show` completion and `WPF.ContentRendered` are application-level proxies, not proof of compositor presentation. The latter is not expected to identify every hide/show restoration. If visible staggering persists, record a screen capture and correlate it with the event timeline.
 
+## Repeatable capture and offline analysis
+
+Use the qualification installer from the successful Windows CI run for the exact commit. The installer is a temporary workflow artifact, not a release. The collector does not install, stop, or restart anything; perform the scenario separately. Run it from an elevated PowerShell session in a checkout of this branch:
+
+```powershell
+.\tools\rendering\Collect-RenderingTrace.ps1 -Scenario 'RPERF-01' -BuildCommit (git rev-parse HEAD) -Configuration 'One monitor; 100% DPI; all borders enabled'
+```
+
+Record the actual configuration and installed build commit, not merely the checkout commit if they differ. Each invocation uses a distinct session and directory, stops its own session in a finally block, and saves the ETL and metadata. No registry or machine identifiers are collected. To analyse the ETL, use the separate .NET 10 SDK tool (no new application dependency):
+
+```powershell
+dotnet run --project tools/rendering/RenderingTrace.csproj --configuration Release -- 'C:\path\rendering.etl' 'C:\path\new-analysis-directory'
+```
+
+The decoder uses TraceEvent to read embedded EventSource manifests, rejects zero decoded events and nonzero ETW event-loss counts, and writes a timestamp-ordered timeline.csv and summary.json. Summary percentiles use nearest rank, grouped by process, operation and surface. The initiation scope includes first Show completion, last layout completion and inter-Show completion gaps when present. Durations are inclusive and not additive; a single trace is not a cross-run p95. The automated smoke check starts a separate ETW session around the existing telemetry test, decodes its two expected events, and verifies event counts and marker value. It is not a desktop-rendering benchmark.
+
 ## Scenarios and acceptance
 
 | Scenario | Evidence |
@@ -44,4 +60,4 @@ Record Windows version, monitor count, arrangement, scaling, banner settings and
 
 ## Status
 
-Instrumentation only. Runtime latency, geometry and DPI behaviour remain to be measured on an interactive Windows system. Subsequent optimisation requires observed redundant work; the current registration, rendering and callback ordering is unchanged.
+Instrumentation and qualification tooling only. Runtime latency, geometry and DPI behaviour remain to be measured on an interactive Windows system. Subsequent optimisation requires observed redundant work; the current registration, rendering and callback ordering is unchanged.
